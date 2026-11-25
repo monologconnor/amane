@@ -59,26 +59,6 @@ def _winner_first(urls: list[str], winner: str | None) -> list[str]:
     return ([winner] if winner else []) + [u for u in urls if u != winner]
 
 
-async def _largest_source(
-    thumb_local: Path | None,
-    thumb_src: str,
-    extrafanart_urls: dict[str, list[str]] | None,
-    store: ResourceStore,
-    client: WebClient,
-) -> tuple[Path | None, str]:
-    """合成海报的底图: 封面与剧照首图里取更大的那张."""
-    best_local, best_src = thumb_local, thumb_src
-    best_edge = max(probe_size(thumb_local) or (0, 0)) if thumb_local else 0
-    first_still = _first_still(extrafanart_urls or {})
-    if first_still is not None:
-        still_src, still_local = await _acquire_first([first_still], store, client)
-        if still_local is not None:
-            still_edge = max(probe_size(still_local) or (0, 0))
-            if still_edge > best_edge:
-                best_local, best_src = still_local, still_src or first_still
-    return best_local, best_src
-
-
 def _first_still(extrafanart_urls: dict[str, list[str]]) -> str | None:
     """剧照首图: 按站点顺序取第一个有图的站的第一张.
 
@@ -229,28 +209,23 @@ async def materialize_images(
                 result_poster_urls = [_internal_url(store, crop_res.url)]
             else:
                 result_poster_urls = _winner_first(poster_urls, poster_winner)
-        elif blur_enabled and (force_blur or should_blur_poster(cand_size)) and (thumb_local or extrafanart_urls):
-            # 没有可用的竖版海报: 用横版图合成 (完整画面 + 模糊背景), 不裁掉任何演员.
-            # 源优先取更大的那张: 部分厂牌的封面本身很小 (HEYZO 只给 800x450), 用剧照合成更清楚.
+        elif blur_enabled and (force_blur or should_blur_poster(cand_size)) and thumb_local:
+            # 没有可用的竖版海报: 用封面合成 (完整画面 + 模糊背景).
+            # 底图固定取封面而非剧照: 封面是编辑过的宣传图 (标题与演员排版都在上面), 剧照只是
+            # 场景截图; 换剧照分辨率更高, 但合成出来的东西已经不是海报了.
             ratio = config.scraping.poster_ratio
             args = f"blur:{ratio:.4f}"
-            source_local, source_url = await _largest_source(
-                thumb_local, thumb_src or "", extrafanart_urls, store, client
-            )
-            if source_local is None:
-                result_poster_urls = _winner_first(poster_urls, poster_winner)
+            local_thumb = thumb_local
+
+            async def blur_producer(dest: Path) -> bool:
+                return blur_poster(local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.jpeg_quality)
+
+            blur_res = await store.acquire_derived(thumb_src or "", "blur", args, blur_producer)
+            if blur_res:
+                await _maybe_upscale(store, blur_res, config, data_dir)
+                result_poster_urls = [_internal_url(store, blur_res.url)]
             else:
-                local_thumb = source_local
-
-                async def blur_producer(dest: Path) -> bool:
-                    return blur_poster(local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.jpeg_quality)
-
-                blur_res = await store.acquire_derived(source_url, "blur", args, blur_producer)
-                if blur_res:
-                    await _maybe_upscale(store, blur_res, config, data_dir)
-                    result_poster_urls = [_internal_url(store, blur_res.url)]
-                else:
-                    result_poster_urls = _winner_first(poster_urls, poster_winner)
+                result_poster_urls = _winner_first(poster_urls, poster_winner)
         else:
             result_poster_urls = _winner_first(poster_urls, poster_winner)
             if poster_winner:
