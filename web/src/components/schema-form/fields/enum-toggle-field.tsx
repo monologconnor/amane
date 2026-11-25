@@ -26,6 +26,7 @@ export function EnumToggleField({
   i18nPrefix,
   multiple,
   variant,
+  disabled,
 }: EnumToggleFieldProps) {
   const enumValues = schema.enum;
   const getOptionLabel = useEnumI18n(i18nPath, i18nPrefix);
@@ -39,6 +40,7 @@ export function EnumToggleField({
             {multiple ? (
               <EnumToggle
                 multiple
+                disabled={disabled}
                 options={enumValues}
                 value={enumValues.filter(
                   (opt) => Array.isArray(raw) && raw.some((item) => item === opt),

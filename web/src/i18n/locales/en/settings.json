@@ -90,7 +90,7 @@
       },
       "multi_trailer": {
         "label": "Multiple trailers",
-        "description": "When on, data18's full trailer and preview are both saved into a trailers/ subdirectory ({name}-trailer1.mp4 / -trailer2.mp4) and Emby lists them in order. When off, only one trailer.mp4 is kept — which one is decided by data18's \"Trailer scope\" in Site config: the full trailer runs about 1 minute, the preview about 20 seconds, and the full one is kept by default."
+        "description": "Whether to keep multiple trailers. Off: a single trailer.mp4 (path from the library's Trailer template). On: all of them under trailers/, named {video}-trailer1.mp4, -trailer2.mp4, ... This naming is fixed and ignores the template."
       },
       "field_priority": {
         "label": "Field Priority",
@@ -198,15 +198,15 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "1pondo mirror",
-              "shiroutoname": "Shirouto Name",
-              "official_generic": "Generic official site",
-              "official_ai": "AI official-site lookup"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
         }
@@ -308,15 +308,15 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "1pondo mirror",
-              "shiroutoname": "Shirouto Name",
-              "official_generic": "Generic official site",
-              "official_ai": "AI official-site lookup"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
         }
@@ -488,7 +488,7 @@
           },
           "trailer_mode": {
             "label": "Trailer scope",
-            "description": "data18 offers both a full trailer and a preview. Use this to pick one; \"both\" grabs each of them and keeps the full one first when multiple trailers are off.",
+            "description": "Which videos to fetch when the source offers several. Pick one kind, or \"Both\" to fetch each — the total setting decides how many are kept.",
             "options": {
               "trailer": "Full trailer only",
               "preview": "Preview only",
@@ -595,17 +595,23 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "1pondo mirror",
-              "shiroutoname": "Shirouto Name",
-              "official_generic": "Generic official site",
-              "official_ai": "AI official-site lookup"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
+        }
+      },
+      "$groups": {
+        "trailer": {
+          "label": "Trailers",
+          "description": "How trailers are stored."
         }
       }
     },

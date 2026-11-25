@@ -90,7 +90,7 @@
       },
       "multi_trailer": {
         "label": "多预告片",
-        "description": "开启后 data18 的完整预告片与预览片都存进 trailers/ 子目录 (视频名-trailer1.mp4 / -trailer2.mp4), Emby 会依次列出。关闭时只保留一个 trailer.mp4, 存哪个由站点配置里 data18 的「预告片范围」决定: 完整预告片约 1 分钟, 预览片约 20 秒, 默认取完整版。"
+        "description": "是否保留多个预告片。关闭时只存一个 trailer.mp4（路径见库设置的「预告片模板」）；开启时全部保留到 trailers/ 子目录，命名为 视频名-trailer1.mp4、-trailer2.mp4……该命名固定，不受预告片模板影响。"
       },
       "field_priority": {
         "label": "字段优先级",
@@ -198,15 +198,15 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma 平台",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "一本道渠道站",
-              "shiroutoname": "素人名揭晓",
-              "official_generic": "通用官网",
-              "official_ai": "AI 官网推断"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
         }
@@ -308,15 +308,15 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma 平台",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "一本道渠道站",
-              "shiroutoname": "素人名揭晓",
-              "official_generic": "通用官网",
-              "official_ai": "AI 官网推断"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
         }
@@ -488,7 +488,7 @@
           },
           "trailer_mode": {
             "label": "预告片范围",
-            "description": "data18 同时提供完整预告片与预览片。只取一种时用这里指定要哪个; 选「全部」则两个都抓, 关闭多预告片时落盘第一个 (完整版)。",
+            "description": "该来源提供多种视频时抓哪些。只取一种时选对应项；选「两个都取」则都抓，落盘数量由总开关「多预告片」决定。",
             "options": {
               "trailer": "只取完整预告片",
               "preview": "只取预览片",
@@ -595,17 +595,23 @@
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
               "heyzo": "heyzo",
-              "avwiki": "AV Wiki",
-              "gamma": "Gamma 平台",
+              "avwiki": "avwiki",
+              "gamma": "gamma",
               "data18": "data18",
-              "showchannel": "Show Channel",
-              "guidechannel": "Guide Channel",
-              "onepondochannel": "一本道渠道站",
-              "shiroutoname": "素人名揭晓",
-              "official_generic": "通用官网",
-              "official_ai": "AI 官网推断"
+              "showchannel": "showchannel",
+              "guidechannel": "guidechannel",
+              "onepondochannel": "onepondochannel",
+              "shiroutoname": "shiroutoname",
+              "official_generic": "official_generic",
+              "official_ai": "official_ai"
             }
           }
+        }
+      },
+      "$groups": {
+        "trailer": {
+          "label": "预告片",
+          "description": "预告片的保存方式。"
         }
       }
     },

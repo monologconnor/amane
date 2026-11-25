@@ -110,4 +110,5 @@ function DictEntryField({
 
 export const dictEntryForm: SchemaFormInstance = {
   Field: DictEntryField,
+  Subscribe: (({ children }) => children(false)) as SchemaFormInstance["Subscribe"],
 };

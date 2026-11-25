@@ -8820,7 +8820,9 @@ export const ScrapingConfigSchema = {
         multi_trailer: {
             type: 'boolean',
             title: 'Multi Trailer',
-            default: false
+            description: '多预告片: 启用后所有候选都落盘到 trailers/ 子目录, 而不是只留一个 trailer.mp4',
+            default: false,
+            'x-group': 'trailer'
         },
         content_routes: {
             additionalProperties: {
@@ -9609,6 +9611,7 @@ export const SiteConfigSchema = {
         trailer_mode: {
             $ref: '#/components/schemas/TrailerMode',
             default: 'all',
+            'x-disabled-when': 'scraping.multi_trailer',
             'x-visible-keys': [
                 'data18'
             ]

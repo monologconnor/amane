@@ -1,6 +1,7 @@
 import { Alert, Box, Code, Text } from "@mantine/core";
 import { IconAlertTriangle } from "@tabler/icons-react";
 import { devLog } from "@/lib/dev-logger";
+import { isRecord } from "@/lib/utils";
 import { useSchemaI18n } from "../hooks";
 import type { FieldVariant, JSONSchemaObject, SchemaFormInstance } from "../schema";
 import {
@@ -28,6 +29,16 @@ import { SimpleArrayField } from "./simple-array-field";
 import { TextField } from "./text-field";
 
 const TAG = "FieldRouter";
+
+/** 按点路径取嵌套值; 用于 x-disabled-when 这类跨字段引用. */
+function readPath(values: unknown, path: string): unknown {
+  let current: unknown = values;
+  for (const part of path.split(".")) {
+    if (!isRecord(current)) return undefined;
+    current = current[part];
+  }
+  return current;
+}
 
 interface FieldRouterProps {
   /** Form field binding path (e.g., "scraping.site_config.javdb.use_proxy") */
@@ -101,6 +112,15 @@ export function FieldRouter({
 
   if (isEnum(schema)) {
     devLog.info(TAG, `→ EnumField: ${name}`);
+    const disabledWhen = schema["x-disabled-when"];
+    if (disabledWhen) {
+      // 另一字段为真时禁用本字段; 后端也会做同样的归一, 这里只是不让用户白改.
+      return (
+        <form.Subscribe selector={(s) => Boolean(readPath(s.values, disabledWhen))}>
+          {(disabled) => <EnumField schema={schema} {...basic} disabled={disabled} />}
+        </form.Subscribe>
+      );
+    }
     return <EnumField schema={schema} {...basic} />;
   }
 
@@ -127,9 +147,13 @@ export function FieldRouter({
         py="xs"
         style={{ borderLeft: "2px solid var(--mantine-color-default-border)" }}
       >
-        {schema.title && (
-          <Text size="sm" fw={500} mb="xs">
-            {label}
+        {/* 嵌套对象用 i18n 的 label 当分组标题; 没有翻译时才退回 schema.title */}
+        <Text size="sm" fw={600} mb={description ? 2 : "xs"}>
+          {label}
+        </Text>
+        {description && (
+          <Text size="xs" c="dimmed" mb="xs">
+            {description}
           </Text>
         )}
         {Object.entries(properties).map(([key, fieldSchema]) => (

@@ -1,4 +1,4 @@
-import { Box, Button, Group, SimpleGrid, Stack } from "@mantine/core";
+import { Box, Button, Group, SimpleGrid, Stack, Text } from "@mantine/core";
 import { useForm } from "@tanstack/react-form";
 import { useCallback, useId, useMemo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,6 +6,7 @@ import { UnsavedChangesBar } from "@/components/common/unsaved-changes-bar";
 import { isRecord } from "@/lib/utils";
 import { encodeFormBody } from "./encode";
 import { FieldRouter } from "./fields";
+import { buildKey, parsePrefix } from "./hooks";
 import type { JSONSchemaObject } from "./schema";
 import {
   createSchemaValidator,
@@ -72,6 +73,8 @@ function isCompactFormField(key: string, schema: JSONSchemaObject): boolean {
 interface FieldNode {
   key: string;
   schema: JSONSchemaObject;
+  /** 分组名; 与上一行不同时在前方插入分组标题 */
+  group?: string;
 }
 
 /** Consecutive compact scalars become 2-col rows; everything else is a full-width row. */
@@ -83,7 +86,7 @@ function layoutFieldRows(
   for (const [key, schema] of Object.entries(properties)) {
     if (typeof schema === "boolean") continue;
     if (isHidden(schema)) continue;
-    nodes.push({ key, schema });
+    nodes.push({ key, schema, group: schema["x-group"] });
   }
   if (!grid) return nodes.map((n) => [n]);
 
@@ -167,6 +170,9 @@ export function SchemaForm({
   fieldLayout = "stack",
 }: SchemaFormProps) {
   const { t } = useTranslation("common");
+  // 分组文案在 schema 的命名空间里 (settings:fields), 与字段 label 同源
+  const { ns: groupNs, keyPath: groupKeyPath } = parsePrefix(i18nPrefix);
+  const { t: groupT } = useTranslation(groupNs as never);
   const formId = useId();
   const properties = useMemo(() => schema.properties ?? {}, [schema.properties]);
   const isCreate = mode === "create";
@@ -284,7 +290,7 @@ export function SchemaForm({
     </form.Subscribe>
   );
 
-  const fieldBlocks: ReactNode[] = rows.map((row, rowIdx) => {
+  const renderRow = (row: FieldNode[], rowIdx: number): ReactNode => {
     const fields = row.map(({ key, schema: fieldSchema }) => (
       <FieldRouter
         key={key}
@@ -313,6 +319,40 @@ export function SchemaForm({
         {fields}
       </SimpleGrid>
     );
+  };
+
+  // 相邻同组字段归到一个小标题下: 分组名来自 schema 的 x-group, 文案取 i18n 的 $groups.
+  const fieldBlocks: ReactNode[] = [];
+  let lastGroup: string | undefined;
+  rows.forEach((row, rowIdx) => {
+    const group = row[0]?.group;
+    if (group && group !== lastGroup) {
+      const groupLabel = groupT(buildKey(groupKeyPath, `${prefix}.$groups.${group}`, "label"), {
+        defaultValue: "",
+      });
+      const groupDesc = groupT(
+        buildKey(groupKeyPath, `${prefix}.$groups.${group}`, "description"),
+        {
+          defaultValue: "",
+        },
+      );
+      if (groupLabel) {
+        fieldBlocks.push(
+          <Box key={`group-${group}`} pt="xs">
+            <Text size="sm" fw={600} mb={groupDesc ? 2 : 0}>
+              {groupLabel}
+            </Text>
+            {groupDesc && (
+              <Text size="xs" c="dimmed">
+                {groupDesc}
+              </Text>
+            )}
+          </Box>,
+        );
+      }
+    }
+    lastGroup = group;
+    fieldBlocks.push(renderRow(row, rowIdx));
   });
 
   return (

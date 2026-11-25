@@ -86,6 +86,10 @@ type BaseJSONSchema = {
   /** 把字段值固定为某个常量, 通常用于 discriminated union 的判别字段 */
   const?: unknown;
   discriminator?: Discriminator;
+  /** 字段所属分组; 同一 section 内相邻同组字段归到一个小标题下 (见 settings:fields.<section>.$groups) */
+  "x-group"?: string;
+  /** 另一字段为真时本字段不可编辑; 值是表单绑定路径, 如 "scraping.multi_trailer" */
+  "x-disabled-when"?: string;
   // Composition
   anyOf?: JSONSchemaObject[];
   oneOf?: JSONSchemaObject[];
@@ -230,6 +234,11 @@ export interface SchemaFormInstance {
     name: string;
     children: (field: import("@tanstack/react-form").AnyFieldApi) => React.ReactNode;
   }>;
+  /** 订阅表单状态; 渲染 prop 形式, 用于跨字段联动 (如 x-disabled-when). */
+  Subscribe: React.ComponentType<{
+    selector: (state: { values: unknown }) => boolean;
+    children: (value: boolean) => React.ReactNode;
+  }>;
 }
 
 // ==================== Field props ====================
@@ -261,6 +270,8 @@ export interface FieldProps<S extends JSONSchemaObject = JSONSchemaObject> {
   i18nPrefix: string;
   /** Visual mode (see FieldVariant). Defaults to "default". */
   variant?: FieldVariant;
+  /** 由 x-disabled-when 求值得到; 为真时控件不可编辑. */
+  disabled?: boolean;
 }
 
 export interface ArrayFieldProps<IS extends JSONSchemaObject> extends FieldProps<ArrayJSONSchema> {

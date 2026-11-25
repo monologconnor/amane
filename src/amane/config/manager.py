@@ -343,7 +343,14 @@ class SiteConfig(BaseModel):
     api_token: str | None = Field(default=None, json_schema_extra={"x-visible-keys": _SITES_WITH_API_TOKEN})
     model: str | None = Field(default=None, json_schema_extra={"x-visible-keys": [SiteName.OFFICIAL_AI]})
     """该来源调用的模型名; 目前只有 official_ai 用."""
-    trailer_mode: TrailerMode = Field(default=TrailerMode.ALL, json_schema_extra={"x-visible-keys": [SiteName.DATA18]})
+    trailer_mode: TrailerMode = Field(
+        default=TrailerMode.ALL,
+        json_schema_extra={
+            "x-visible-keys": [SiteName.DATA18],
+            # 多预告片开启时, 这里选什么都无所谓 (全部都会抓), 因此置灰.
+            "x-disabled-when": "scraping.multi_trailer",
+        },
+    )
     """data18 的预告片抓取范围: 只取完整预告片 / 只取预览片 / 两者都取."""
     official_routes: dict[str, Manufacturer] = Field(
         default_factory=dict, json_schema_extra={"x-visible-keys": [SiteName.OFFICIAL]}
@@ -408,8 +415,11 @@ class ScrapingConfig(BaseModel):
     poster: PosterConfig = PosterConfig()
     """海报生成的共同参数."""
 
-    multi_trailer: bool = False
-    """多预告片: 启用后所有候选都落盘到 ``trailers/`` 子目录, 而不是只留一个 ``trailer.mp4``."""
+    multi_trailer: bool = Field(
+        default=False,
+        json_schema_extra={"x-group": "trailer"},
+        description="多预告片: 启用后所有候选都落盘到 trailers/ 子目录, 而不是只留一个 trailer.mp4",
+    )
 
     content_routes: dict[ContentType, list[str]] = Field(
         default_factory=lambda: {ct: [str(site) for site in _DEFAULT_CONTENT_ROUTES.get(ct, [])] for ct in ContentType},
@@ -513,6 +523,14 @@ class ScrapingConfig(BaseModel):
         "blur_poster": "blur",
         "uncensored_poster_mode": "uncensored_mode",
     }
+
+    @model_validator(mode="after")
+    def _sync_trailer_mode(self) -> "ScrapingConfig":  # noqa: UP037
+        """多预告片开启时, 站点级的预告片范围不再有意义: 要留多个就得全抓."""
+        if self.multi_trailer:
+            for cfg in self.site_config.values():
+                cfg.trailer_mode = TrailerMode.ALL
+        return self
 
     @model_validator(mode="before")
     @classmethod

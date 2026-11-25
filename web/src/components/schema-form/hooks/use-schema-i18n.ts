@@ -16,14 +16,14 @@ const TAG = "i18n";
  */
 
 /** Split "namespace:pathPrefix" into its two parts. Empty or missing pathPrefix → "". */
-function parsePrefix(prefix: string): { ns: string; keyPath: string } {
+export function parsePrefix(prefix: string): { ns: string; keyPath: string } {
   const colon = prefix.indexOf(":");
   if (colon === -1) return { ns: prefix, keyPath: "" };
   return { ns: prefix.slice(0, colon), keyPath: prefix.slice(colon + 1) };
 }
 
 /** Build the full i18n key: optionally prepend keyPath, then append fieldPath and suffix. */
-function buildKey(keyPath: string, fieldPath: string, suffix: string): string {
+export function buildKey(keyPath: string, fieldPath: string, suffix: string): string {
   if (keyPath) return `${keyPath}.${fieldPath}.${suffix}`;
   return `${fieldPath}.${suffix}`;
 }

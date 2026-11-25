@@ -17,6 +17,7 @@ export function EnumField({
   i18nPath,
   i18nPrefix,
   variant,
+  disabled,
 }: FieldProps<EnumSchema>) {
   const id = useFieldDomId(name);
   const enumValues = schema.enum;
@@ -36,6 +37,7 @@ export function EnumField({
         i18nPath={i18nPath}
         i18nPrefix={i18nPrefix}
         variant={variant}
+        disabled={disabled}
       />
     );
   }

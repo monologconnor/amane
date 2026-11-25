@@ -4501,6 +4501,8 @@ export type ScrapingConfig = {
     poster?: PosterConfig;
     /**
      * Multi Trailer
+     *
+     * 多预告片: 启用后所有候选都落盘到 trailers/ 子目录, 而不是只留一个 trailer.mp4
      */
     multi_trailer?: boolean;
     /**
