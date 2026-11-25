@@ -39,7 +39,7 @@ class TestConfigHttp:
                 "network": {"proxy": "http://new"},
                 "worker": {"concurrency": 8},
                 "scraping": {
-                    "crop_poster": False,
+                    "poster": {"crop": False},
                     "field_priority": {"actors": ["javdb", "theporndb"]},
                     "field_blacklist": {"title": ["javbus"]},
                 },
@@ -48,7 +48,7 @@ class TestConfigHttp:
         assert patched.status_code == 200
         body = patched.json()
         assert body["worker"]["concurrency"] == 8
-        assert body["scraping"]["crop_poster"] is False
+        assert body["scraping"]["poster"]["crop"] is False
         assert body["scraping"]["field_priority"]["actors"] == ["javdb", "theporndb"]
         assert body["scraping"]["field_blacklist"]["title"] == ["javbus"]
 

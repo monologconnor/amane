@@ -25,7 +25,7 @@ export function PosterCropDialog({
 }: PosterCropDialogProps) {
   const { t } = useTranslation(["metadata", "common"]);
   const { data: config } = useConfig();
-  const configRatio = config?.scraping?.poster_ratio ?? DEFAULT_POSTER_RATIO;
+  const configRatio = config?.scraping?.poster?.crop_ratio ?? DEFAULT_POSTER_RATIO;
 
   const mutation = useMutation({
     ...cropPosterFromThumbMutation(),

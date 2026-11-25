@@ -135,16 +135,16 @@ async def materialize_images(
     japanese_vr = is_vr and content_type is not ContentType.WESTERN
 
     # 无码片按站点配置三选一; 其余类型沿用各自固定的策略.
-    uncensored_mode = config.scraping.uncensored_poster_mode
+    uncensored_mode = config.scraping.poster.uncensored_mode
     is_uncensored = content_type is ContentType.UNCENSORED
     uncensored_blurs = is_uncensored and uncensored_mode is not UncensoredPosterMode.CROP_WHEN_POOR
     force_blur = is_uncensored and uncensored_mode is UncensoredPosterMode.ALWAYS_BLUR
 
     crop_enabled = (
-        config.scraping.crop_poster and allows_poster_crop(content_type, is_vr=japanese_vr) and not uncensored_blurs
+        config.scraping.poster.crop and allows_poster_crop(content_type, is_vr=japanese_vr) and not uncensored_blurs
     )
     # 只有横版场景图的类型: 不裁切, 改用模糊底 + 居中叠图合成海报.
-    blur_enabled = config.scraping.blur_poster and (uncensored_blurs or allows_blur_poster(content_type))
+    blur_enabled = config.scraping.poster.blur and (uncensored_blurs or allows_blur_poster(content_type))
 
     # 下载 thumb.
     thumb_winner: str | None = None
@@ -193,15 +193,17 @@ async def materialize_images(
             pass
         elif (
             crop_enabled
-            and should_crop_poster(thumb_size, cand_size, skip_ratio=config.scraping.poster_crop_skip_ratio)
+            and should_crop_poster(thumb_size, cand_size, skip_ratio=config.scraping.poster.crop_skip_ratio)
             and thumb_local
         ):
-            ratio = config.scraping.poster_ratio
+            ratio = config.scraping.poster.crop_ratio
             args = f"{ratio:.4f}"
             local_thumb = thumb_local
 
             async def crop_producer(dest: Path) -> bool:
-                return crop_poster(local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.jpeg_quality)
+                return crop_poster(
+                    local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.poster.jpeg_quality
+                )
 
             crop_res = await store.acquire_derived(thumb_src or "", "crop", args, crop_producer)
             if crop_res:
@@ -213,12 +215,18 @@ async def materialize_images(
             # 没有可用的竖版海报: 用封面合成 (完整画面 + 模糊背景).
             # 底图固定取封面而非剧照: 封面是编辑过的宣传图 (标题与演员排版都在上面), 剧照只是
             # 场景截图; 换剧照分辨率更高, 但合成出来的东西已经不是海报了.
-            ratio = config.scraping.poster_ratio
+            ratio = config.scraping.poster.crop_ratio
             args = f"blur:{ratio:.4f}"
             local_thumb = thumb_local
 
             async def blur_producer(dest: Path) -> bool:
-                return blur_poster(local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.jpeg_quality)
+                return blur_poster(
+                    local_thumb,
+                    dest,
+                    poster_ratio=ratio,
+                    jpeg_quality=config.scraping.poster.jpeg_quality,
+                    poster_height=config.scraping.poster.blur_height,
+                )
 
             blur_res = await store.acquire_derived(thumb_src or "", "blur", args, blur_producer)
             if blur_res:
@@ -285,7 +293,7 @@ async def manual_crop_image(
         raise ValueError("裁切区域无效")
 
     args = format_crop_box_args(*box, rotation=rotation)
-    jpeg_quality = config.scraping.jpeg_quality
+    jpeg_quality = config.scraping.poster.jpeg_quality
 
     async def producer(dest: Path) -> bool:
         return crop_box(source.path, dest, box, rotation=rotation, jpeg_quality=jpeg_quality)

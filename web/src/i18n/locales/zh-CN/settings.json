@@ -51,21 +51,46 @@
           }
         }
       },
-      "crop_poster": {
-        "label": "裁切海报",
-        "description": "从封面自动裁切生成海报, 仅有码与无码生效"
+      "poster": {
+        "label": "海报生成",
+        "description": "海报来源的两条路: 裁切取封面的一块, 合成保留整张横版图做模糊底。欧美片只有横版场景图, 裁切会切掉演员, 固定用合成; 有码片两个开关都生效; 无码片由「无码片策略」决定。",
+        "crop": {
+          "label": "裁切海报",
+          "description": "从封面右侧裁一条竖版。封面是横版夹页时效果好; 已有竖版海报时不会裁。"
+        },
+        "crop_ratio": {
+          "label": "裁切宽高比",
+          "description": "裁切出的海报宽高比, 0.7 约等于常见的 379×538。"
+        },
+        "crop_skip_ratio": {
+          "label": "裁切跳过阈值",
+          "description": "已有海报高度 ÷ 封面高度 ≥ 此值时不裁切。只影响横版候选——竖版候选视为原生海报, 一律不裁。"
+        },
+        "blur": {
+          "label": "合成海报",
+          "description": "用封面做底: 放大填满画布并高斯模糊, 中间叠完整原图。裁切会切掉画面时用这个。"
+        },
+        "blur_height": {
+          "label": "合成海报高度",
+          "description": "合成结果的固定高度, 宽度 = 高度 × 裁切宽高比。统一尺寸让片库整齐, 源图小会放大、大会缩小。"
+        },
+        "uncensored_mode": {
+          "label": "无码片策略",
+          "description": "无码厂牌的官方海报差异极大 (caribbeancom 400×545, HEYZO 只给 136×194)。选「一律合成」让片库外观统一; 选「低清才合成」清晰的原生海报会保留; 「低清才裁切」是旧行为。",
+          "options": {
+            "always_blur": "一律合成",
+            "blur_when_poor": "低清才合成",
+            "crop_when_poor": "低清才裁切"
+          }
+        },
+        "jpeg_quality": {
+          "label": "JPEG 质量",
+          "description": "图片保存质量 (1-100), 越高文件越大。"
+        }
       },
-      "poster_crop_skip_ratio": {
-        "label": "海报裁切跳过阈值比例",
-        "description": "已有海报与封面高度之比超过此值则不裁切"
-      },
-      "poster_ratio": {
-        "label": "海报裁切比例",
-        "description": "从封面裁切海报的宽高比"
-      },
-      "jpeg_quality": {
-        "label": "JPEG 质量",
-        "description": "图片保存质量 (1-100), 越高文件越大"
+      "multi_trailer": {
+        "label": "多预告片",
+        "description": "开启后 data18 的完整预告片与预览片都存进 trailers/ 子目录 (视频名-trailer1.mp4 / -trailer2.mp4), Emby 会依次列出。关闭时只保留一个 trailer.mp4, 存哪个由站点配置里 data18 的「预告片范围」决定: 完整预告片约 1 分钟, 预览片约 20 秒, 默认取完整版。"
       },
       "field_priority": {
         "label": "字段优先级",
@@ -124,7 +149,16 @@
             "10musume": "10musume",
             "pacopacomama": "pacopacomama",
             "muramura": "muramura",
-            "heyzo": "heyzo"
+            "heyzo": "heyzo",
+            "avwiki": "AV Wiki",
+            "gamma": "Gamma 平台",
+            "data18": "data18",
+            "showchannel": "Show Channel",
+            "guidechannel": "Guide Channel",
+            "onepondochannel": "一本道渠道站",
+            "shiroutoname": "素人名揭晓",
+            "official_generic": "通用官网",
+            "official_ai": "AI 官网推断"
           },
           "$": {
             "options": {
@@ -163,7 +197,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma 平台",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "一本道渠道站",
+              "shiroutoname": "素人名揭晓",
+              "official_generic": "通用官网",
+              "official_ai": "AI 官网推断"
             }
           }
         }
@@ -264,7 +307,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma 平台",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "一本道渠道站",
+              "shiroutoname": "素人名揭晓",
+              "official_generic": "通用官网",
+              "official_ai": "AI 官网推断"
             }
           }
         }
@@ -429,6 +481,19 @@
                 "en": "英文"
               }
             }
+          },
+          "model": {
+            "label": "模型名",
+            "description": "调用该来源时使用的模型; 目前只有 AI 官网推断用。"
+          },
+          "trailer_mode": {
+            "label": "预告片范围",
+            "description": "data18 同时提供完整预告片与预览片。只取一种时用这里指定要哪个; 选「全部」则两个都抓, 关闭多预告片时落盘第一个 (完整版)。",
+            "options": {
+              "trailer": "只取完整预告片",
+              "preview": "只取预览片",
+              "all": "两个都取"
+            }
           }
         }
       },
@@ -481,7 +546,16 @@
             "10musume": "10musume",
             "pacopacomama": "pacopacomama",
             "muramura": "muramura",
-            "heyzo": "heyzo"
+            "heyzo": "heyzo",
+            "avwiki": "AV Wiki",
+            "gamma": "Gamma 平台",
+            "data18": "data18",
+            "showchannel": "Show Channel",
+            "guidechannel": "Guide Channel",
+            "onepondochannel": "一本道渠道站",
+            "shiroutoname": "素人名揭晓",
+            "official_generic": "通用官网",
+            "official_ai": "AI 官网推断"
           },
           "$": {
             "options": {
@@ -520,7 +594,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma 平台",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "一本道渠道站",
+              "shiroutoname": "素人名揭晓",
+              "official_generic": "通用官网",
+              "official_ai": "AI 官网推断"
             }
           }
         }

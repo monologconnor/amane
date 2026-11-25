@@ -6,7 +6,7 @@ import tomllib
 from copy import copy
 from enum import StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, ClassVar, Literal
 from urllib.parse import urlsplit
 
 import tomli_w
@@ -377,31 +377,39 @@ class SiteConfig(BaseModel):
         return languages
 
 
+class PosterConfig(BaseModel):
+    """海报生成: 裁切与合成的全部参数.
+
+    海报来源有两条路: 从封面裁一条竖版 (``crop``), 或用整张横版图合成 (``blur``).
+    无码片用哪种由 ``uncensored_mode`` 决定; 欧美只有横版素材, 固定走合成.
+    """
+
+    crop: bool = True
+    """有码 / 无码片从封面自动裁切生成海报."""
+    crop_ratio: float = Field(default=0.7, ge=0.3, le=1.0)
+    """裁切宽高比 (w/h). 默认 0.7, 贴近常见 379x538."""
+    crop_skip_ratio: float = Field(default=0.9, ge=0.5, le=1.0)
+    """已有海报高度与封面高度之比超过此值则不裁切."""
+    blur: bool = True
+    """用整张横版图合成竖版海报 (模糊底 + 居中叠图), 不裁掉画面."""
+    blur_height: int = Field(default=800, ge=200, le=4000)
+    """合成海报的固定高度; 宽度 = 高度 × crop_ratio."""
+    uncensored_mode: UncensoredPosterMode = UncensoredPosterMode.BLUR_WHEN_POOR
+    """无码片策略: 一律合成 / 低清才合成 / 低清才裁切."""
+    jpeg_quality: int = Field(default=95, ge=1, le=100)
+    """图片保存质量, 越高文件越大."""
+
+
 class ScrapingConfig(BaseModel):
     download_resources: list[DownloadableResource] = Field(
         default_factory=lambda: [r for r in DownloadableResource if r != DownloadableResource.trailer],
         description="刮削时自动下载到 Resource 目录的资源类型",
     )
-    crop_poster: bool = True
-    """仅有码与无码从封面自动裁切生成海报."""
-
-    blur_poster: bool = True
-    """只有横版场景图的类型 (欧美) 用模糊底 + 居中叠图合成海报, 不裁切."""
-
-    uncensored_poster_mode: UncensoredPosterMode = UncensoredPosterMode.BLUR_WHEN_POOR
-    """无码片海报策略: 一律合成 / 低清才合成 / 低清才裁切."""
+    poster: PosterConfig = PosterConfig()
+    """海报生成的共同参数."""
 
     multi_trailer: bool = False
     """多预告片: 启用后所有候选都落盘到 ``trailers/`` 子目录, 而不是只留一个 ``trailer.mp4``."""
-
-    poster_ratio: float = Field(default=0.7, ge=0.3, le=1.0)
-    """海报裁剪宽高比 (w/h). 从封面右侧裁剪生成海报. 默认 0.7 (贴近常见 379x538 / 高清海报)."""
-
-    poster_crop_skip_ratio: float = Field(default=0.9, ge=0.5, le=1.0)
-    """海报裁剪跳过阈值. 当 poster 候选高度已达 thumb 高度的此比例以上时, 视为候选够用, 不再从 thumb 裁剪
-    (裁剪有错位风险, 非必要不做). 默认 0.9."""
-
-    jpeg_quality: int = Field(default=95, ge=50, le=100, json_schema_extra={"x-hidden": True})
 
     content_routes: dict[ContentType, list[str]] = Field(
         default_factory=lambda: {ct: [str(site) for site in _DEFAULT_CONTENT_ROUTES.get(ct, [])] for ct in ContentType},
@@ -494,6 +502,31 @@ class ScrapingConfig(BaseModel):
             data.pop("skip_existing", None)
             data.pop("write_nfo", None)
             data.pop("debug_capture", None)
+        return data
+
+    #: 旧版扁平海报字段 → ``poster`` 内的新名.
+    _POSTER_LEGACY: ClassVar[dict[str, str]] = {
+        "crop_poster": "crop",
+        "poster_ratio": "crop_ratio",
+        "poster_crop_skip_ratio": "crop_skip_ratio",
+        "jpeg_quality": "jpeg_quality",
+        "blur_poster": "blur",
+        "uncensored_poster_mode": "uncensored_mode",
+    }
+
+    @model_validator(mode="before")
+    @classmethod
+    def _migrate_poster_fields(cls, data: Any) -> Any:
+        """旧版扁平海报字段收进 ``poster`` 节点."""
+        if not isinstance(data, dict):
+            return data
+        poster = dict(data.get("poster") or {})
+        for old, new in cls._POSTER_LEGACY.items():
+            if old in data:
+                # 显式写了旧字段名就以它为准: 合并后的 dict 里 poster 可能已带默认值.
+                poster[new] = data.pop(old)
+        if poster:
+            data["poster"] = poster
         return data
 
     @model_validator(mode="before")

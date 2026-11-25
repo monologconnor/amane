@@ -116,10 +116,10 @@ async def test_uncensored_poster_mode(
     resource_store: ResourceStore, tmp_path: Path, label: str, mode, size, expect_internal: bool
 ) -> None:
     """无码片三档策略: 一律合成 / 低清才合成 / 低清才裁切."""
-    from amane.config.manager import ScrapingConfig
+    from amane.config.manager import PosterConfig, ScrapingConfig
 
     client = FakeClient({"https://s/jacket.jpg": size, "https://s/l.jpg": (1920, 1080)})
-    cfg = HotSettings(scraping=ScrapingConfig(uncensored_poster_mode=mode))
+    cfg = HotSettings(scraping=ScrapingConfig(poster=PosterConfig(uncensored_mode=mode)))
     out = await materialize_images(
         ["https://s/jacket.jpg"],
         ["https://s/l.jpg"],

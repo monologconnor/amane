@@ -505,9 +505,9 @@ class TestConfigManagerUpdate:
         """更新同一 section 中的多个字段"""
         mgr.update({"scraping": {"download_resources": [], "crop_poster": False}})
         assert mgr.hot.scraping.download_resources == []
-        assert mgr.hot.scraping.crop_poster is False
+        assert mgr.hot.scraping.poster.crop is False
         # 其他字段保持不变
-        assert mgr.hot.scraping.jpeg_quality == 95
+        assert mgr.hot.scraping.poster.jpeg_quality == 95
 
     def test_multiple_sections(self, mgr: ConfigManager):
         """跨多个 section 更新字段"""
@@ -561,7 +561,7 @@ class TestConfigManagerUpdate:
 
         assert mgr.hot.network.proxy == "http://a"
         assert mgr.hot.worker.concurrency == 6
-        assert mgr.hot.scraping.crop_poster is False
+        assert mgr.hot.scraping.poster.crop is False
 
     def test_persists_to_toml(self, mgr: ConfigManager):
         """更新会写入 TOML 文件"""
@@ -618,7 +618,7 @@ class TestConfigManagerLoad:
         assert mgr.hot.network.proxy == "http://myproxy:3128"
         assert mgr.hot.worker.concurrency == 10
         # 未指定的字段使用默认值
-        assert mgr.hot.scraping.crop_poster is True
+        assert mgr.hot.scraping.poster.crop is True
 
     def test_legacy_partial_frozen_dicts_fill_canonical_keys(self, tmp_path: Path):
         """已有 frozen dict 但缺 key 时, 加载后按代码枚举补齐."""
@@ -682,7 +682,7 @@ class TestConfigManagerLoad:
         assert mgr2.hot.network.proxy == "socks5://roundtrip:1080"
         assert mgr2.hot.worker.concurrency == 7
         assert mgr2.hot.worker.poll_interval == 5.0
-        assert mgr2.hot.scraping.crop_poster is False
+        assert mgr2.hot.scraping.poster.crop is False
         assert mgr2.hot.watcher.use_polling is True
 
 

@@ -3146,11 +3146,16 @@ export const HotSettingsSchema = {
                     'poster',
                     'extrafanart'
                 ],
-                crop_poster: true,
-                blur_poster: true,
-                poster_ratio: 0.7,
-                poster_crop_skip_ratio: 0.9,
-                jpeg_quality: 95,
+                poster: {
+                    blur: true,
+                    blur_height: 800,
+                    crop: true,
+                    crop_ratio: 0.7,
+                    crop_skip_ratio: 0.9,
+                    jpeg_quality: 95,
+                    uncensored_mode: 'blur_when_poor'
+                },
+                multi_trailer: false,
                 content_routes: {
                     amateur: [
                         'mgstage',
@@ -3205,10 +3210,9 @@ export const HotSettingsSchema = {
                     ],
                     western: [
                         'theporndb',
-                        'javdb',
-                        'freejavbt',
                         'gamma',
-                        'data18'
+                        'data18',
+                        'official_generic'
                     ]
                 },
                 field_priority: {
@@ -3243,6 +3247,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3255,6 +3260,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3267,6 +3273,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3279,6 +3286,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3291,6 +3299,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3303,6 +3312,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3315,6 +3325,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3327,6 +3338,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3339,6 +3351,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3351,6 +3364,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'always',
                         use_proxy: true
                     },
@@ -3363,6 +3377,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3375,6 +3390,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3387,6 +3403,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3399,6 +3416,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3411,6 +3429,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3423,6 +3442,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3435,6 +3455,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3447,6 +3468,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3459,6 +3481,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3471,6 +3494,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3483,6 +3507,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3495,6 +3520,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3507,6 +3533,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3519,6 +3546,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3531,6 +3559,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3543,6 +3572,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3555,6 +3585,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3567,6 +3598,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3579,6 +3611,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3591,6 +3624,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3603,6 +3637,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3615,6 +3650,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3627,6 +3663,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3639,6 +3676,33 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
+                        use_browser: 'auto',
+                        use_proxy: true
+                    },
+                    official_ai: {
+                        cookie: {},
+                        languages: [
+                            'zh',
+                            'ja',
+                            'en'
+                        ],
+                        official_routes: {},
+                        rate_limit: 2,
+                        trailer_mode: 'all',
+                        use_browser: 'auto',
+                        use_proxy: true
+                    },
+                    official_generic: {
+                        cookie: {},
+                        languages: [
+                            'zh',
+                            'ja',
+                            'en'
+                        ],
+                        official_routes: {},
+                        rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3651,6 +3715,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3663,6 +3728,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3675,6 +3741,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3687,6 +3754,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3699,6 +3767,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3711,6 +3780,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3723,6 +3793,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3735,6 +3806,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     },
@@ -3747,6 +3819,7 @@ export const HotSettingsSchema = {
                         ],
                         official_routes: {},
                         rate_limit: 2,
+                        trailer_mode: 'all',
                         use_browser: 'auto',
                         use_proxy: true
                     }
@@ -7423,6 +7496,56 @@ export const PluginResponseSchema = {
     title: 'PluginResponse'
 } as const;
 
+export const PosterConfigSchema = {
+    properties: {
+        crop: {
+            type: 'boolean',
+            title: 'Crop',
+            default: true
+        },
+        crop_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.3,
+            title: 'Crop Ratio',
+            default: 0.7
+        },
+        crop_skip_ratio: {
+            type: 'number',
+            maximum: 1,
+            minimum: 0.5,
+            title: 'Crop Skip Ratio',
+            default: 0.9
+        },
+        blur: {
+            type: 'boolean',
+            title: 'Blur',
+            default: true
+        },
+        blur_height: {
+            type: 'integer',
+            maximum: 4000,
+            minimum: 200,
+            title: 'Blur Height',
+            default: 800
+        },
+        uncensored_mode: {
+            $ref: '#/components/schemas/UncensoredPosterMode',
+            default: 'blur_when_poor'
+        },
+        jpeg_quality: {
+            type: 'integer',
+            maximum: 100,
+            minimum: 1,
+            title: 'Jpeg Quality',
+            default: 95
+        }
+    },
+    type: 'object',
+    title: 'PosterConfig',
+    description: '海报生成: 裁切与合成的全部参数.\n\n海报来源有两条路: 从封面裁一条竖版 (``crop``), 或用整张横版图合成 (``blur``).\n无码片用哪种由 ``uncensored_mode`` 决定; 欧美只有横版素材, 固定走合成.'
+} as const;
+
 export const R18ConfigSchema = {
     properties: {
         dsn: {
@@ -8682,37 +8805,22 @@ export const ScrapingConfigSchema = {
             title: 'Download Resources',
             description: '刮削时自动下载到 Resource 目录的资源类型'
         },
-        crop_poster: {
+        poster: {
+            $ref: '#/components/schemas/PosterConfig',
+            default: {
+                crop: true,
+                crop_ratio: 0.7,
+                crop_skip_ratio: 0.9,
+                blur: true,
+                blur_height: 800,
+                uncensored_mode: 'blur_when_poor',
+                jpeg_quality: 95
+            }
+        },
+        multi_trailer: {
             type: 'boolean',
-            title: 'Crop Poster',
-            default: true
-        },
-        blur_poster: {
-            type: 'boolean',
-            title: 'Blur Poster',
-            default: true
-        },
-        poster_ratio: {
-            type: 'number',
-            maximum: 1,
-            minimum: 0.3,
-            title: 'Poster Ratio',
-            default: 0.7
-        },
-        poster_crop_skip_ratio: {
-            type: 'number',
-            maximum: 1,
-            minimum: 0.5,
-            title: 'Poster Crop Skip Ratio',
-            default: 0.9
-        },
-        jpeg_quality: {
-            type: 'integer',
-            maximum: 100,
-            minimum: 50,
-            title: 'Jpeg Quality',
-            default: 95,
-            'x-hidden': true
+            title: 'Multi Trailer',
+            default: false
         },
         content_routes: {
             additionalProperties: {
@@ -8751,6 +8859,8 @@ export const ScrapingConfigSchema = {
                         'mgstage',
                         'muramura',
                         'official',
+                        'official_ai',
+                        'official_generic',
                         'onepondochannel',
                         'pacopacomama',
                         'prestige',
@@ -8808,6 +8918,8 @@ export const ScrapingConfigSchema = {
                         'mgstage',
                         'muramura',
                         'official',
+                        'official_ai',
+                        'official_generic',
                         'onepondochannel',
                         'pacopacomama',
                         'prestige',
@@ -8865,6 +8977,8 @@ export const ScrapingConfigSchema = {
                         'mgstage',
                         'muramura',
                         'official',
+                        'official_ai',
+                        'official_generic',
                         'onepondochannel',
                         'pacopacomama',
                         'prestige',
@@ -9478,6 +9592,27 @@ export const SiteConfigSchema = {
                 'theporndb'
             ]
         },
+        model: {
+            anyOf: [
+                {
+                    type: 'string'
+                },
+                {
+                    type: 'null'
+                }
+            ],
+            title: 'Model',
+            'x-visible-keys': [
+                'official_ai'
+            ]
+        },
+        trailer_mode: {
+            $ref: '#/components/schemas/TrailerMode',
+            default: 'all',
+            'x-visible-keys': [
+                'data18'
+            ]
+        },
         official_routes: {
             additionalProperties: {
                 $ref: '#/components/schemas/Manufacturer'
@@ -9561,6 +9696,8 @@ export const SiteNameSchema = {
         'minnano',
         'muramura',
         'official',
+        'official_ai',
+        'official_generic',
         'onepondochannel',
         'pacopacomama',
         'prestige',
@@ -10873,6 +11010,17 @@ export const ToolSummarySchema = {
     description: '目录索引里的一条: 够选工具, 不够直接构造复杂入参.'
 } as const;
 
+export const TrailerModeSchema = {
+    type: 'string',
+    enum: [
+        'trailer',
+        'preview',
+        'all'
+    ],
+    title: 'TrailerMode',
+    description: '来源提供多种视频时的抓取范围: 完整预告片 / 预览片 / 两者.'
+} as const;
+
 export const TrashSummaryResponseSchema = {
     properties: {
         exists: {
@@ -10989,6 +11137,17 @@ export const TurnUsageRowSchema = {
     ],
     title: 'TurnUsageRow',
     description: '回合收尾: 聚合用量归属当前助手消息, 同时标志本轮结束.\n\n正文不在此行重复: 适配器对每段正文都发 `TEXT_MESSAGE_CONTENT`, 故正文必然已由\n`TextDeltaRow` 落盘, 无须回退到整段文本.'
+} as const;
+
+export const UncensoredPosterModeSchema = {
+    type: 'string',
+    enum: [
+        'always_blur',
+        'blur_when_poor',
+        'crop_when_poor'
+    ],
+    title: 'UncensoredPosterMode',
+    description: '无码片的海报来源策略.\n\n无码厂牌的官方海报差异极大 (caribbeancom 400x545 / HEYZO 136x194), 且封面多为竖版夹页,\n裁切与合成各有取舍. 三档让用户按"观感统一"或"尽量用原生"来选.'
 } as const;
 
 export const UpscaleResultSchema = {

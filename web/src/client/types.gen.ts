@@ -3713,6 +3713,42 @@ export type PluginResponse = {
 };
 
 /**
+ * PosterConfig
+ *
+ * 海报生成: 裁切与合成的全部参数.
+ *
+ * 海报来源有两条路: 从封面裁一条竖版 (``crop``), 或用整张横版图合成 (``blur``).
+ * 无码片用哪种由 ``uncensored_mode`` 决定; 欧美只有横版素材, 固定走合成.
+ */
+export type PosterConfig = {
+    /**
+     * Crop
+     */
+    crop?: boolean;
+    /**
+     * Crop Ratio
+     */
+    crop_ratio?: number;
+    /**
+     * Crop Skip Ratio
+     */
+    crop_skip_ratio?: number;
+    /**
+     * Blur
+     */
+    blur?: boolean;
+    /**
+     * Blur Height
+     */
+    blur_height?: number;
+    uncensored_mode?: UncensoredPosterMode;
+    /**
+     * Jpeg Quality
+     */
+    jpeg_quality?: number;
+};
+
+/**
  * R18Config
  *
  * 放 Hot: 修改 dsn 经 AppRuntime.apply_rebuild() 重建只读引擎. 未配置 dsn 时整个数据源禁用.
@@ -4462,43 +4498,28 @@ export type ScrapingConfig = {
      * 刮削时自动下载到 Resource 目录的资源类型
      */
     download_resources?: Array<DownloadableResource>;
+    poster?: PosterConfig;
     /**
-     * Crop Poster
+     * Multi Trailer
      */
-    crop_poster?: boolean;
-    /**
-     * Blur Poster
-     */
-    blur_poster?: boolean;
-    /**
-     * Poster Ratio
-     */
-    poster_ratio?: number;
-    /**
-     * Poster Crop Skip Ratio
-     */
-    poster_crop_skip_ratio?: number;
-    /**
-     * Jpeg Quality
-     */
-    jpeg_quality?: number;
+    multi_trailer?: boolean;
     /**
      * Content Routes
      */
     content_routes?: {
-        [key in ContentType]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
+        [key in ContentType]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'official_ai' | 'official_generic' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Priority
      */
     field_priority?: {
-        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
+        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'official_ai' | 'official_generic' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Blacklist
      */
     field_blacklist?: {
-        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
+        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'official_ai' | 'official_generic' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Language
@@ -4885,6 +4906,11 @@ export type SiteConfig = {
      */
     api_token?: string | null;
     /**
+     * Model
+     */
+    model?: string | null;
+    trailer_mode?: TrailerMode;
+    /**
      * Official Routes
      */
     official_routes?: {
@@ -4907,7 +4933,7 @@ export type SiteConfig = {
  *
  * 爬虫站点名称 (影片与演员源共用).
  */
-export type SiteName = '10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'gfriends' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'minnano' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'wikipedia' | 'xcity';
+export type SiteName = '10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'gfriends' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'minnano' | 'muramura' | 'official' | 'official_ai' | 'official_generic' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'wikipedia' | 'xcity';
 
 /**
  * SiteOutcomeKind
@@ -5611,6 +5637,13 @@ export type ToolSummary = {
 };
 
 /**
+ * TrailerMode
+ *
+ * 来源提供多种视频时的抓取范围: 完整预告片 / 预览片 / 两者.
+ */
+export type TrailerMode = 'trailer' | 'preview' | 'all';
+
+/**
  * TrashSummaryResponse
  *
  * 回收目录历史内容: 展开即产出清单, 面板套用同一套审查与删除.
@@ -5691,6 +5724,16 @@ export type TurnUsageRow = {
     type: 'turn_usage';
     usage: TurnTokenUsage;
 };
+
+/**
+ * UncensoredPosterMode
+ *
+ * 无码片的海报来源策略.
+ *
+ * 无码厂牌的官方海报差异极大 (caribbeancom 400x545 / HEYZO 136x194), 且封面多为竖版夹页,
+ * 裁切与合成各有取舍. 三档让用户按"观感统一"或"尽量用原生"来选.
+ */
+export type UncensoredPosterMode = 'always_blur' | 'blur_when_poor' | 'crop_when_poor';
 
 /**
  * UpscaleResult

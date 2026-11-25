@@ -374,15 +374,15 @@ def _place_library_images(
         elif (
             thumb_local is not None
             and config is not None
-            and config.scraping.crop_poster
+            and config.scraping.poster.crop
             and allows_poster_crop(content_type)
         ):
             paths.poster.parent.mkdir(parents=True, exist_ok=True)
             crop_poster(
                 paths.thumb,
                 paths.poster,
-                poster_ratio=config.scraping.poster_ratio,
-                jpeg_quality=config.scraping.jpeg_quality,
+                poster_ratio=config.scraping.poster.crop_ratio,
+                jpeg_quality=config.scraping.poster.jpeg_quality,
             )
 
     if trailer_locals and DownloadableResource.trailer in kinds:
@@ -410,7 +410,7 @@ def _place_library_images(
     # 叠加水印 (thumb / poster).
     wm = config.watermark if config is not None else WatermarkConfig()
     if wm.enabled and file_info is not None:
-        jpeg_quality = config.scraping.jpeg_quality if config is not None else 95
+        jpeg_quality = config.scraping.poster.jpeg_quality if config is not None else 95
         if paths.thumb.exists():
             apply_cover_watermarks_from_info(
                 paths.thumb,

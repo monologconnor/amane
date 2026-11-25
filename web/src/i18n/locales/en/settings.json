@@ -51,21 +51,46 @@
           }
         }
       },
-      "crop_poster": {
-        "label": "Crop Poster",
-        "description": "Auto-crop a poster from the cover image, censored and uncensored only"
+      "poster": {
+        "label": "Poster generation",
+        "description": "Two ways to get a poster: crop a slice out of the cover, or compose the whole landscape image over a blurred backdrop. Western titles only have landscape stills (cropping cuts performers out), so they always compose; censored titles honour both switches; uncensored titles follow \"Uncensored strategy\".",
+        "crop": {
+          "label": "Crop poster",
+          "description": "Cut a portrait slice from the right side of the cover. Works when the cover is a landscape jacket; an existing portrait poster is never cropped."
+        },
+        "crop_ratio": {
+          "label": "Crop ratio",
+          "description": "Width-to-height ratio of the cropped poster; 0.7 is close to the common 379x538."
+        },
+        "crop_skip_ratio": {
+          "label": "Crop skip threshold",
+          "description": "Skip cropping when existing poster height / cover height reaches this fraction. Only applies to landscape candidates — a portrait candidate is treated as a native poster and never cropped."
+        },
+        "blur": {
+          "label": "Compose poster",
+          "description": "Use the cover as a backdrop: scale to fill, blur it, and overlay the complete image. Use this when cropping would cut content out."
+        },
+        "blur_height": {
+          "label": "Compose height",
+          "description": "Fixed height of composed posters; width = height x crop ratio. A uniform size keeps the library tidy — small sources are upscaled, large ones downscaled."
+        },
+        "uncensored_mode": {
+          "label": "Uncensored strategy",
+          "description": "Uncensored studios differ wildly (caribbeancom 400x545 vs HEYZO 136x194). \"Always compose\" keeps the library visually uniform; \"compose when poor\" keeps clear native posters; \"crop when poor\" is the legacy behaviour.",
+          "options": {
+            "always_blur": "Always compose",
+            "blur_when_poor": "Compose when poor",
+            "crop_when_poor": "Crop when poor"
+          }
+        },
+        "jpeg_quality": {
+          "label": "JPEG quality",
+          "description": "Image save quality (1-100); higher means larger files."
+        }
       },
-      "poster_crop_skip_ratio": {
-        "label": "Poster crop skip threshold",
-        "description": "Skip cropping when the existing poster's height exceeds this fraction of the cover height"
-      },
-      "poster_ratio": {
-        "label": "Poster Crop Ratio",
-        "description": "Width-to-height ratio for cropping the poster from the cover"
-      },
-      "jpeg_quality": {
-        "label": "JPEG Quality",
-        "description": "Image save quality (1-100), higher means larger file size"
+      "multi_trailer": {
+        "label": "Multiple trailers",
+        "description": "When on, data18's full trailer and preview are both saved into a trailers/ subdirectory ({name}-trailer1.mp4 / -trailer2.mp4) and Emby lists them in order. When off, only one trailer.mp4 is kept — which one is decided by data18's \"Trailer scope\" in Site config: the full trailer runs about 1 minute, the preview about 20 seconds, and the full one is kept by default."
       },
       "field_priority": {
         "label": "Field Priority",
@@ -124,7 +149,16 @@
             "10musume": "10musume",
             "pacopacomama": "pacopacomama",
             "muramura": "muramura",
-            "heyzo": "heyzo"
+            "heyzo": "heyzo",
+            "avwiki": "AV Wiki",
+            "gamma": "Gamma",
+            "data18": "data18",
+            "showchannel": "Show Channel",
+            "guidechannel": "Guide Channel",
+            "onepondochannel": "1pondo mirror",
+            "shiroutoname": "Shirouto Name",
+            "official_generic": "Generic official site",
+            "official_ai": "AI official-site lookup"
           },
           "$": {
             "options": {
@@ -163,7 +197,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "1pondo mirror",
+              "shiroutoname": "Shirouto Name",
+              "official_generic": "Generic official site",
+              "official_ai": "AI official-site lookup"
             }
           }
         }
@@ -264,7 +307,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "1pondo mirror",
+              "shiroutoname": "Shirouto Name",
+              "official_generic": "Generic official site",
+              "official_ai": "AI official-site lookup"
             }
           }
         }
@@ -429,6 +481,19 @@
                 "en": "English"
               }
             }
+          },
+          "model": {
+            "label": "Model",
+            "description": "Model used when calling this source; only the AI official-site lookup uses it today."
+          },
+          "trailer_mode": {
+            "label": "Trailer scope",
+            "description": "data18 offers both a full trailer and a preview. Use this to pick one; \"both\" grabs each of them and keeps the full one first when multiple trailers are off.",
+            "options": {
+              "trailer": "Full trailer only",
+              "preview": "Preview only",
+              "all": "Both"
+            }
           }
         }
       },
@@ -481,7 +546,16 @@
             "10musume": "10musume",
             "pacopacomama": "pacopacomama",
             "muramura": "muramura",
-            "heyzo": "heyzo"
+            "heyzo": "heyzo",
+            "avwiki": "AV Wiki",
+            "gamma": "Gamma",
+            "data18": "data18",
+            "showchannel": "Show Channel",
+            "guidechannel": "Guide Channel",
+            "onepondochannel": "1pondo mirror",
+            "shiroutoname": "Shirouto Name",
+            "official_generic": "Generic official site",
+            "official_ai": "AI official-site lookup"
           },
           "$": {
             "options": {
@@ -520,7 +594,16 @@
               "10musume": "10musume",
               "pacopacomama": "pacopacomama",
               "muramura": "muramura",
-              "heyzo": "heyzo"
+              "heyzo": "heyzo",
+              "avwiki": "AV Wiki",
+              "gamma": "Gamma",
+              "data18": "data18",
+              "showchannel": "Show Channel",
+              "guidechannel": "Guide Channel",
+              "onepondochannel": "1pondo mirror",
+              "shiroutoname": "Shirouto Name",
+              "official_generic": "Generic official site",
+              "official_ai": "AI official-site lookup"
             }
           }
         }
