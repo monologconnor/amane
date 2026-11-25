@@ -9,7 +9,7 @@ import sqlalchemy.exc
 from PIL import Image
 
 from amane.config import HotSettings, ScrapingConfig, SrConfig
-from amane.enums import DownloadableResource
+from amane.enums import DownloadableResource, UncensoredPosterMode
 from amane.media import CropRotation, ResourceStore, manual_crop_image, materialize_images
 from amane.media import pipeline as pipeline_mod
 from amane.parsing import ContentType
@@ -96,6 +96,43 @@ async def test_uncensored_clear_poster_is_kept(resource_store: ResourceStore, tm
     )
 
     assert out.poster_urls == ["https://s/jacket.jpg"]
+
+
+@pytest.mark.parametrize(
+    ("label", "mode", "size", "expect_internal"),
+    [
+        # 一律合成: 哪怕官方海报清晰也换掉, 让片库外观统一.
+        ("默认合成-清晰候选", UncensoredPosterMode.ALWAYS_BLUR, (400, 545), True),
+        ("默认合成-低清候选", UncensoredPosterMode.ALWAYS_BLUR, (136, 194), True),
+        # 低清才合成: 清晰的原生海报保留.
+        ("低清才合成-清晰候选", UncensoredPosterMode.BLUR_WHEN_POOR, (400, 545), False),
+        ("低清才合成-低清候选", UncensoredPosterMode.BLUR_WHEN_POOR, (136, 194), True),
+        # 低清才裁切: 老行为, 合成关闭.
+        ("低清才裁切-低清候选", UncensoredPosterMode.CROP_WHEN_POOR, (136, 194), True),
+    ],
+)
+@pytest.mark.asyncio
+async def test_uncensored_poster_mode(
+    resource_store: ResourceStore, tmp_path: Path, label: str, mode, size, expect_internal: bool
+) -> None:
+    """无码片三档策略: 一律合成 / 低清才合成 / 低清才裁切."""
+    from amane.config.manager import ScrapingConfig
+
+    client = FakeClient({"https://s/jacket.jpg": size, "https://s/l.jpg": (1920, 1080)})
+    cfg = HotSettings(scraping=ScrapingConfig(uncensored_poster_mode=mode))
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        cfg,
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    internal = bool(out.poster_urls) and out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX)
+    assert internal is expect_internal, label
 
 
 @pytest.mark.asyncio

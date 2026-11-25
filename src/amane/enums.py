@@ -64,6 +64,21 @@ class BrowserBackendName(StrEnum):
 
 
 # 来源的浏览器使用策略: ALWAYS 一律渲染, OFF 一律直连, AUTO 直连遇挑战后切换.
+class UncensoredPosterMode(StrEnum):
+    """无码片的海报来源策略.
+
+    无码厂牌的官方海报差异极大 (caribbeancom 400x545 / HEYZO 136x194), 且封面多为竖版夹页,
+    裁切与合成各有取舍. 三档让用户按"观感统一"或"尽量用原生"来选.
+    """
+
+    ALWAYS_BLUR = "always_blur"
+    """一律用横版图合成, 片库外观统一."""
+    BLUR_WHEN_POOR = "blur_when_poor"
+    """官方海报低清或缺失时合成, 清晰的原生海报保留."""
+    CROP_WHEN_POOR = "crop_when_poor"
+    """官方海报低清或缺失时从封面裁切 (与有码片一致的老行为)."""
+
+
 class TrailerMode(StrEnum):
     """来源提供多种视频时的抓取范围: 完整预告片 / 预览片 / 两者."""
 

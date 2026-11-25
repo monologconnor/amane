@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 import structlog
 
 from ..config import DownloadableResource
+from ..enums import UncensoredPosterMode
 from ..parsing import ContentType
 from ..sr import get_preset_meta, run_SR
 from .images import (
@@ -152,9 +153,18 @@ async def materialize_images(
     # VR 的两种处理都只针对日本片: 欧美 VR 的官方海报是正常竖版图, 有别的来源可补,
     # 而「剧照首图即海报」这个巧合只在日系 VR 上成立.
     japanese_vr = is_vr and content_type is not ContentType.WESTERN
-    crop_enabled = config.scraping.crop_poster and allows_poster_crop(content_type, is_vr=japanese_vr)
+
+    # 无码片按站点配置三选一; 其余类型沿用各自固定的策略.
+    uncensored_mode = config.scraping.uncensored_poster_mode
+    is_uncensored = content_type is ContentType.UNCENSORED
+    uncensored_blurs = is_uncensored and uncensored_mode is not UncensoredPosterMode.CROP_WHEN_POOR
+    force_blur = is_uncensored and uncensored_mode is UncensoredPosterMode.ALWAYS_BLUR
+
+    crop_enabled = (
+        config.scraping.crop_poster and allows_poster_crop(content_type, is_vr=japanese_vr) and not uncensored_blurs
+    )
     # 只有横版场景图的类型: 不裁切, 改用模糊底 + 居中叠图合成海报.
-    blur_enabled = config.scraping.blur_poster and allows_blur_poster(content_type)
+    blur_enabled = config.scraping.blur_poster and (uncensored_blurs or allows_blur_poster(content_type))
 
     # 下载 thumb.
     thumb_winner: str | None = None
@@ -219,7 +229,7 @@ async def materialize_images(
                 result_poster_urls = [_internal_url(store, crop_res.url)]
             else:
                 result_poster_urls = _winner_first(poster_urls, poster_winner)
-        elif blur_enabled and should_blur_poster(cand_size) and (thumb_local or extrafanart_urls):
+        elif blur_enabled and (force_blur or should_blur_poster(cand_size)) and (thumb_local or extrafanart_urls):
             # 没有可用的竖版海报: 用横版图合成 (完整画面 + 模糊背景), 不裁掉任何演员.
             # 源优先取更大的那张: 部分厂牌的封面本身很小 (HEYZO 只给 800x450), 用剧照合成更清楚.
             ratio = config.scraping.poster_ratio

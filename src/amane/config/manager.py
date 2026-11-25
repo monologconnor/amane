@@ -33,6 +33,7 @@ from ..enums import (
     MetadataField,
     SiteName,
     TrailerMode,
+    UncensoredPosterMode,
     WatermarkCorner,
     WatermarkKind,
 )
@@ -386,6 +387,9 @@ class ScrapingConfig(BaseModel):
 
     blur_poster: bool = True
     """只有横版场景图的类型 (欧美) 用模糊底 + 居中叠图合成海报, 不裁切."""
+
+    uncensored_poster_mode: UncensoredPosterMode = UncensoredPosterMode.BLUR_WHEN_POOR
+    """无码片海报策略: 一律合成 / 低清才合成 / 低清才裁切."""
 
     multi_trailer: bool = False
     """多预告片: 启用后所有候选都落盘到 ``trailers/`` 子目录, 而不是只留一个 ``trailer.mp4``."""
