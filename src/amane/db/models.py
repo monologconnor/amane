@@ -319,7 +319,7 @@ class Metadata(SQLModel, table=True):
     @_VrProperty
     def vr(self) -> bool:
         """判定口径与词表见 `parsing.is_vr`; 不物化列, 因此重命名 / 合并标签的路径都不需要重算."""
-        return is_vr(self.tags or [])
+        return is_vr(self.tags or [], studio=self.studio, western=self.content_type == ContentType.WESTERN)
 
 
 def metadata_vr_predicate() -> ColumnElement[bool]:

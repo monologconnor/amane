@@ -379,14 +379,27 @@ def is_amateur(number: str) -> bool:
 
 # 站点 genre 的惯用写法, 判定要求整体相等: 含 VR 字样的其它标签 (VRっぽい / 8K VR) 不命中.
 VR_TAGS = frozenset({"vr", "vr専用", "8kvr", "ハイクオリティvr", "vr専用作品", "vr作品"})
+# 欧美 VR 的厂牌几乎都以 VR 结尾 (RealJamVR / CzechVR / WankzVR / NaughtyAmericaVR),
+# 而它们的 genre 是普通英文词 (Anal / Babes), 不会给日系那种 VR 标签.
+_VR_STUDIO_SUFFIX = re.compile(r"vr$")
+_VR_STUDIO_FOLD = re.compile(r"[^a-z0-9]+")
 
 
-def is_vr(tags: Iterable[str]) -> bool:
-    """VR 判定只依据标签. 番号里的 VR 混在厂商前缀里 (MDVR-123 是 VR, SVR-123 不是), 故不按番号判定.
+def is_vr(tags: Iterable[str], *, studio: str | None = None, western: bool = False) -> bool:
+    """VR 判定依据标签, 欧美片另外允许按厂牌.
 
-    站点不给 VR 标签时判定为否: 漏标可接受, 误标不可接受. 读取侧 ``Metadata.vr`` 与列表筛选共用本函数与 ``VR_TAGS``.
+    番号里的 VR 混在厂商前缀里 (MDVR-123 是 VR, SVR-123 不是), 故不按番号判定.
+
+    标签命中日系词表即真. 厂牌判定**只对欧美片生效**: 欧美 VR 厂牌几乎都以 VR 结尾
+    (RealJamVR / CzechVR / WanzkVR), 而它们的 genre 是普通英文词, 不含 VR. 日系厂牌命名
+    不规范, 有带 VR 字眼却与 VR 无关的, 因此不参与该判定. 漏标可接受, 误标不可接受.
     """
-    return any(tag.strip().casefold() in VR_TAGS for tag in tags)
+    if any(tag.strip().casefold() in VR_TAGS for tag in tags):
+        return True
+    if western and studio:
+        folded = _VR_STUDIO_FOLD.sub("", studio.casefold())
+        return bool(_VR_STUDIO_SUFFIX.search(folded))
+    return False
 
 
 def file_phase_from_path(path: str | Path) -> FilePhase:

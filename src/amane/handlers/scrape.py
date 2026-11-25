@@ -11,7 +11,7 @@ from ..enums import ActorGender, MetadataField
 from ..media import materialize_images
 from ..observability import current
 from ..observability.models import SiteOutcomeKind
-from ..parsing import is_vr
+from ..parsing import ContentType, is_vr
 from ..plugins.models import SourceDescriptor, SourceTrait
 from ._common import ensure_oshash, finalize_media_file
 from .models import ActorScrapePayload, CacheKind, OrganizePayload, ScrapePayload, ScrapeResult
@@ -168,7 +168,11 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
                     self._resource_store.data_dir,
                     content_type=content_type,
                     extrafanart_urls=result.metadata.extrafanart_urls,
-                    is_vr=is_vr(result.metadata.tags),
+                    is_vr=is_vr(
+                        result.metadata.tags,
+                        studio=result.metadata.studio,
+                        western=content_type == ContentType.WESTERN,
+                    ),
                 )
                 poster_out = materialized.poster_urls
                 thumb_out = materialized.thumb_urls

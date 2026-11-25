@@ -91,6 +91,29 @@ def test_video_kinds_follows_site_config(mode: TrailerMode, expected: int) -> No
     assert len(crawler._video_kinds()) == expected
 
 
+@pytest.mark.parametrize(
+    ("label", "page", "expected"),
+    [
+        # 搜索结果里带 slug 是常态: 只认裸 ID 会整批漏掉.
+        (
+            "带 slug",
+            '<a href="https://www.data18.com/scenes/1305401-vr-three-dicks-for-dirty-slut">x</a>',
+            ["https://www.data18.com/scenes/1305401-vr-three-dicks-for-dirty-slut"],
+        ),
+        ("裸 ID", '<a href="https://www.data18.com/scenes/1305401">x</a>', ["https://www.data18.com/scenes/1305401"]),
+        (
+            "movie",
+            '<a href="https://www.data18.com/movies/1238640-x">x</a>',
+            ["https://www.data18.com/movies/1238640-x"],
+        ),
+    ],
+)
+def test_result_links_shapes(label: str, page: str, expected: list[str]) -> None:
+    from amane.crawlers.sites.data18 import _result_links
+
+    assert _result_links(page) == expected, label
+
+
 def _group(gid: str, count: int) -> str:
     return (
         f'<div id="{gid}" class="changeimggallery"><span class="gen bold">Gallery #1</span>'

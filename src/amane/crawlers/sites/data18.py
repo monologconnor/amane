@@ -59,7 +59,9 @@ _SCENE_KEY = re.compile(r"media/scenes/\d+/\d+/(\d+)-[a-z0-9\-]+\.jpg", re.IGNOR
 #: 图组数量: ``Photoset 15`` / ``Video Stills 32``.
 _PHOTOSET_COUNT = re.compile(r"Photoset\s*<b>(\d+)</b>", re.IGNORECASE)
 _MOVIE_LINK = re.compile(r'href="(https://www\.data18\.com/movies/[^"#]+)"')
-_SCENE_LINK = re.compile(r'href="(https://www\.data18\.com/scenes/\d+)"')
+# 场景链接有两种形态: 裸 ID (/scenes/1305401) 与带 slug (/scenes/1305401-vr-three-dicks-for-dirty-slut).
+# 只认裸 ID 会把带 slug 的结果整批漏掉 —— 搜索结果里带 slug 是常态.
+_SCENE_LINK = re.compile(r'href="(https://www\.data18\.com/scenes/\d+[^"#]*)"')
 #: 检索结果页数: ``10 [pages: 2]``.
 _PAGES = re.compile(r"\[pages:\s*(\d+)\]")
 #: 每页条数; 翻页靠它换算 ``positionsearch``.

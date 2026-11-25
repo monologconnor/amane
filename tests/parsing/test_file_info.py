@@ -684,3 +684,29 @@ def test_is_vr(tags: list[str], expected: bool) -> None:
 )
 def test_canonical_definition(value: str, expected: str | None) -> None:
     assert canonical_definition(value) == expected
+
+
+@pytest.mark.parametrize(
+    ("label", "tags", "studio", "western", "expected"),
+    [
+        # 日系: 标签命中词表, 与厂牌无关.
+        ("日系标签", ["VR専用"], None, False, True),
+        ("日系 8k", ["8kvr"], None, False, True),
+        # 欧美: 厂牌以 VR 结尾, genre 是普通英文词.
+        ("欧美厂牌", ["Anal", "Babes"], "RealJamVR", True, True),
+        ("欧美厂牌 2", [], "NaughtyAmericaVR", True, True),
+        # 厂牌判定只对欧美生效: 日系厂牌带 VR 字眼也不参与, 避免像 VRKM 这样的误判.
+        ("日系厂牌不参与", [], "VRKM", False, False),
+        ("日系厂牌不参与 2", ["Anal"], "RealJamVR", False, False),
+        # 不相干的厂牌不能误判.
+        ("普通厂牌", [], "Brazzers", True, False),
+        ("带 VR 字样但不在结尾", [], "VReal Studios", True, False),
+    ],
+)
+def test_is_vr_recognizes_western_studios(
+    label: str, tags: list[str], studio: str | None, western: bool, expected: bool
+) -> None:
+    """VR 判定: 日系标签恒有效; 厂牌以 VR 结尾只对欧美片生效."""
+    from amane.parsing import is_vr
+
+    assert is_vr(tags, studio=studio, western=western) is expected, label
