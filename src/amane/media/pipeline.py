@@ -27,6 +27,7 @@ from .images import (
     should_blur_poster,
     should_crop_poster,
     validate_crop_box,
+    vr_poster_too_small,
 )
 from .resource_store import RESOURCE_URL_PREFIX
 
@@ -55,6 +56,17 @@ def _internal_url(store: ResourceStore, locator_url: str) -> str:
 def _winner_first(urls: list[str], winner: str | None) -> list[str]:
     """成功者前置, 其余候选 (下载失败与未尝试的) 保序留在尾部, 供来源恢复后重试."""
     return ([winner] if winner else []) + [u for u in urls if u != winner]
+
+
+def _first_still(extrafanart_urls: dict[str, list[str]]) -> str | None:
+    """剧照首图: 按站点顺序取第一个有图的站的第一张.
+
+    日本 VR 片的剧照首图通常就是成品海报 —— 官方海报反而只给缩略图.
+    """
+    for urls in extrafanart_urls.values():
+        if urls:
+            return urls[0]
+    return None
 
 
 async def _acquire_first(urls: list[str], store: ResourceStore, client: WebClient) -> tuple[str | None, Path | None]:
@@ -108,6 +120,7 @@ async def materialize_images(
     *,
     content_type: ContentType,
     extrafanart_urls: dict[str, list[str]] | None = None,
+    is_vr: bool = False,
 ) -> MaterializedImages:
     """仅下载集合内的类型; 未选中的保留聚合 URL.
 
@@ -116,7 +129,7 @@ async def materialize_images(
     海报裁切只对 ``allows_poster_crop`` 放行的类型执行.
     """
     kinds = set(config.scraping.download_resources)
-    crop_enabled = config.scraping.crop_poster and allows_poster_crop(content_type)
+    crop_enabled = config.scraping.crop_poster and allows_poster_crop(content_type, is_vr=is_vr)
     # 只有横版场景图的类型: 不裁切, 改用模糊底 + 居中叠图合成海报.
     blur_enabled = config.scraping.blur_poster and allows_blur_poster(content_type)
 
@@ -146,7 +159,26 @@ async def materialize_images(
         thumb_size = probe_size(thumb_local) if thumb_local else None
         cand_size = probe_size(poster_candidate_local) if poster_candidate_local else None
 
-        if (
+        # VR: 官方海报常是缩略图 (实测 147x200), 而剧照首图基本就是成品海报 (588x800).
+        # 封面是 VR 专用布局裁不出可用海报, 所以这里直接换源, 不裁切也不合成.
+        poster_switched = False
+        if is_vr and extrafanart_urls and vr_poster_too_small(cand_size):
+            first_still = _first_still(extrafanart_urls)
+            if first_still is not None:
+                still_src, still_local = await _acquire_first([first_still], store, client)
+                if still_local is not None:
+                    result_poster_urls = [still_src or first_still]
+                    poster_candidate_local = still_local
+                    cand_size = probe_size(still_local)
+                    poster_switched = True
+                    still_res = await store.get_by_url(still_src or first_still)
+                    if still_res:
+                        await _maybe_upscale(store, still_res, config, data_dir)
+
+        if poster_switched:
+            # 已经换成剧照首图: 不裁也不合成, 保持这张完整画面.
+            pass
+        elif (
             crop_enabled
             and should_crop_poster(thumb_size, cand_size, skip_ratio=config.scraping.poster_crop_skip_ratio)
             and thumb_local

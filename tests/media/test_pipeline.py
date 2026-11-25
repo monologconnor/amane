@@ -62,6 +62,59 @@ class FakeClient:
 
 
 @pytest.mark.asyncio
+async def test_vr_poster_falls_back_to_first_still(resource_store: ResourceStore, tmp_path: Path):
+    """VR 官方海报只是缩略图时, 改用剧照首图 (实测 147x200 vs 588x800).
+
+    VR 封面是专用布局, 裁不出可用海报, 所以这条路径既不裁切也不合成.
+    """
+    client = FakeClient(
+        {
+            "https://s/ps.jpg": (147, 200),  # 官方海报: 缩略图
+            "https://s/pl.jpg": (1771, 1250),  # 封面
+            "https://s/jp-1.jpg": (588, 800),  # 剧照首图
+        }
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.CENSORED,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert out.poster_urls == ["https://s/jp-1.jpg"]
+    assert "https://s/pl.jpg" in client.downloaded  # thumb 仍会下载
+    assert not any(u.startswith(pipeline_mod.RESOURCE_URL_PREFIX) for u in out.poster_urls)
+
+
+@pytest.mark.asyncio
+async def test_vr_poster_kept_when_already_clear(resource_store: ResourceStore, tmp_path: Path):
+    """官方海报本身就够清晰时不换源."""
+    client = FakeClient(
+        {"https://s/ps.jpg": (612, 833), "https://s/pl.jpg": (1771, 1250), "https://s/jp-1.jpg": (588, 800)}
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.CENSORED,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert out.poster_urls == ["https://s/ps.jpg"]
+
+
+@pytest.mark.asyncio
 async def test_poster_cropped_when_candidate_small(resource_store: ResourceStore, tmp_path: Path):
     """横版 poster 候选偏矮 → 从 thumb 按配置 poster_ratio 靠右裁, 不用候选长宽比."""
     client = FakeClient(

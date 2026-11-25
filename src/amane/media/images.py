@@ -140,9 +140,23 @@ def should_crop_poster(
     return (height / h) < skip_ratio
 
 
-def allows_poster_crop(content_type: ContentType) -> bool:
-    """自动裁切只对封面为横版夹页的类型启用."""
-    return content_type in _AUTO_CROP_CONTENT_TYPES
+def allows_poster_crop(content_type: ContentType, *, is_vr: bool = False) -> bool:
+    """自动裁切只对封面为横版夹页的类型启用. VR 封面是专用布局, 裁切得不到可用海报."""
+    return content_type in _AUTO_CROP_CONTENT_TYPES and not is_vr
+
+
+#: VR 官方海报常见尺寸上限: 实测 DMM 的 VR 条目只给 147x200 的缩略图, 剧照首图才是成品海报.
+_VR_POSTER_MIN_EDGE = 400
+
+
+def vr_poster_too_small(candidate_size: tuple[int, int] | None) -> bool:
+    """VR 的官方海报够不够清晰; 没有候选取而代之的是剧照首图."""
+    if candidate_size is None:
+        return True
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
+        return True
+    return max(width, height) < _VR_POSTER_MIN_EDGE
 
 
 def allows_blur_poster(content_type: ContentType) -> bool:
