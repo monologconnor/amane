@@ -20,8 +20,9 @@ _DEFAULT_JPEG_QUALITY = 95
 # 自动裁切假定封面是横版夹页: 右侧 height × poster_ratio 为竖版海报. 仅传统 JAV 类型符合;
 # 欧美与 FC2 的来源只给横版场景图, 国产 / 动漫 / 素人的封面不保证是夹页.
 _AUTO_CROP_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.CENSORED, ContentType.UNCENSORED})
-# 只有横版场景图的类型: 裁切会把多演员的画面切掉一部分, 改由横版图生成海报 (见 blur_poster).
-_AUTO_BLUR_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.WESTERN})
+# 用横版图合成海报的类型: 欧美只有横版场景图; 无码片的官方海报常常很小 (HEYZO 实测 136x194),
+# 与其把它放大或裁一条, 不如用清晰封面合成一张.
+_AUTO_BLUR_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.WESTERN, ContentType.UNCENSORED})
 
 #: 背景模糊半径 (相对画布短边的比例, 渲染时换算成像素).
 _DEFAULT_BLUR_RADIUS_RATIO = 0.04
@@ -164,16 +165,25 @@ def allows_blur_poster(content_type: ContentType) -> bool:
     return content_type in _AUTO_BLUR_CONTENT_TYPES
 
 
-def should_blur_poster(candidate_size: tuple[int, int] | None, *, vertical_max_ratio: float = 0.8) -> bool:
-    """只在没有可用竖版候选时合成.
+#: 官方海报的最长边低于此值就认为不够清晰, 改用封面合成.
+_BLUR_MIN_EDGE = 400
 
-    候选本身已是竖版 (宽/高 ≤ ``vertical_max_ratio``) 就沿用, 哪怕偏矮: 合成会把完整横版画面
-    缩进竖版, 反而不如原生竖版海报.
+
+def should_blur_poster(
+    candidate_size: tuple[int, int] | None, *, vertical_max_ratio: float = 0.8, min_edge: int = _BLUR_MIN_EDGE
+) -> bool:
+    """按候选的形态与清晰度决定要不要合成.
+
+    低清候选直接合成: 几百像素的竖版图放大后糊得没法看 (实测 HEYZO 只给 136x194).
+    清晰的竖版候选则沿用 —— 合成会把完整横版画面缩进竖版, 不如原生海报.
+    横版候选说明它本来不是海报, 合成才是正解.
     """
     if candidate_size is None:
         return True
     width, height = candidate_size
     if width <= 0 or height <= 0:
+        return True
+    if max(width, height) < min_edge:
         return True
     return (width / height) > vertical_max_ratio
 

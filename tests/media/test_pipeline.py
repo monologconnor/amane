@@ -62,6 +62,43 @@ class FakeClient:
 
 
 @pytest.mark.asyncio
+async def test_uncensored_low_res_poster_is_composited(resource_store: ResourceStore, tmp_path: Path):
+    """无码片官方海报太小时用封面合成: 136x194 放大后糊得没法看 (实测 HEYZO)."""
+    client = FakeClient({"https://s/jacket.jpg": (136, 194), "https://s/l.jpg": (1920, 1080)})
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    assert out.poster_urls and out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX)
+    assert "https://s/jacket.jpg" not in out.poster_urls
+
+
+@pytest.mark.asyncio
+async def test_uncensored_clear_poster_is_kept(resource_store: ResourceStore, tmp_path: Path):
+    """清晰的竖版海报保持原样: 400x545 放大或合成都不如用它本身."""
+    client = FakeClient({"https://s/jacket.jpg": (400, 545), "https://s/l.jpg": (1920, 1080)})
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    assert out.poster_urls == ["https://s/jacket.jpg"]
+
+
+@pytest.mark.asyncio
 async def test_vr_poster_falls_back_to_first_still(resource_store: ResourceStore, tmp_path: Path):
     """VR 官方海报只是缩略图时, 改用剧照首图 (实测 147x200 vs 588x800).
 
@@ -112,6 +149,32 @@ async def test_vr_poster_kept_when_already_clear(resource_store: ResourceStore, 
     )
 
     assert out.poster_urls == ["https://s/ps.jpg"]
+
+
+@pytest.mark.asyncio
+async def test_western_vr_keeps_official_poster(resource_store: ResourceStore, tmp_path: Path):
+    """「剧照首图即海报」只适用于日本 VR; 欧美 VR 仍用官方海报, 不走这条换源."""
+    client = FakeClient(
+        {
+            "https://s/ps.jpg": (147, 200),
+            "https://s/pl.jpg": (1771, 1250),
+            "https://s/jp-1.jpg": (588, 800),
+        }
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.WESTERN,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert "https://s/jp-1.jpg" not in out.poster_urls
 
 
 @pytest.mark.asyncio
