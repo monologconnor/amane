@@ -14,7 +14,9 @@ from ..parsing import ContentType
 from ..sr import get_preset_meta, run_SR
 from .images import (
     CropRotation,
+    allows_blur_poster,
     allows_poster_crop,
+    blur_poster,
     crop_box,
     crop_poster,
     format_crop_box_args,
@@ -22,6 +24,7 @@ from .images import (
     probe_oriented_size,
     probe_size,
     rotated_size,
+    should_blur_poster,
     should_crop_poster,
     validate_crop_box,
 )
@@ -114,6 +117,8 @@ async def materialize_images(
     """
     kinds = set(config.scraping.download_resources)
     crop_enabled = config.scraping.crop_poster and allows_poster_crop(content_type)
+    # 只有横版场景图的类型: 不裁切, 改用模糊底 + 居中叠图合成海报.
+    blur_enabled = config.scraping.blur_poster and allows_blur_poster(content_type)
 
     # 下载 thumb.
     thumb_winner: str | None = None
@@ -134,8 +139,8 @@ async def materialize_images(
     if DownloadableResource.poster in kinds:
         poster_winner, poster_candidate_local = await _acquire_first(poster_urls, store, client)
 
-        # 裁剪需要 thumb 本地文件; 若未选 thumb 下载, 为裁切临时 acquire 首个 thumb.
-        if thumb_local is None and thumb_urls and crop_enabled:
+        # 裁剪与合成都需要 thumb 本地文件; 若未选 thumb 下载, 为这一步临时 acquire 首个 thumb.
+        if thumb_local is None and thumb_urls and (crop_enabled or blur_enabled):
             thumb_src, thumb_local = await _acquire_first(thumb_urls, store, client)
 
         thumb_size = probe_size(thumb_local) if thumb_local else None
@@ -157,6 +162,21 @@ async def materialize_images(
             if crop_res:
                 await _maybe_upscale(store, crop_res, config, data_dir)
                 result_poster_urls = [_internal_url(store, crop_res.url)]
+            else:
+                result_poster_urls = _winner_first(poster_urls, poster_winner)
+        elif blur_enabled and thumb_local and should_blur_poster(cand_size):
+            # 没有可用的竖版海报: 用横版图合成 (完整画面 + 模糊背景), 不裁掉任何演员.
+            ratio = config.scraping.poster_ratio
+            args = f"blur:{ratio:.4f}"
+            local_thumb = thumb_local
+
+            async def blur_producer(dest: Path) -> bool:
+                return blur_poster(local_thumb, dest, poster_ratio=ratio, jpeg_quality=config.scraping.jpeg_quality)
+
+            blur_res = await store.acquire_derived(thumb_src or "", "blur", args, blur_producer)
+            if blur_res:
+                await _maybe_upscale(store, blur_res, config, data_dir)
+                result_poster_urls = [_internal_url(store, blur_res.url)]
             else:
                 result_poster_urls = _winner_first(poster_urls, poster_winner)
         else:

@@ -4467,6 +4467,10 @@ export type ScrapingConfig = {
      */
     crop_poster?: boolean;
     /**
+     * Blur Poster
+     */
+    blur_poster?: boolean;
+    /**
      * Poster Ratio
      */
     poster_ratio?: number;
@@ -4482,19 +4486,19 @@ export type ScrapingConfig = {
      * Content Routes
      */
     content_routes?: {
-        [key in ContentType]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'c0930' | 'caribbeancom' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'giga' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'pacopacomama' | 'prestige' | 'r18dev' | 'theporndb' | 'xcity'>;
+        [key in ContentType]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Priority
      */
     field_priority?: {
-        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'c0930' | 'caribbeancom' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'giga' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'pacopacomama' | 'prestige' | 'r18dev' | 'theporndb' | 'xcity'>;
+        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Blacklist
      */
     field_blacklist?: {
-        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'c0930' | 'caribbeancom' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'giga' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'pacopacomama' | 'prestige' | 'r18dev' | 'theporndb' | 'xcity'>;
+        [key in MetadataField]?: Array<'10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'xcity'>;
     };
     /**
      * Field Language
@@ -4903,7 +4907,7 @@ export type SiteConfig = {
  *
  * 爬虫站点名称 (影片与演员源共用).
  */
-export type SiteName = '10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'c0930' | 'caribbeancom' | 'dahlia' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'getchu' | 'gfriends' | 'giga' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'minnano' | 'muramura' | 'official' | 'pacopacomama' | 'prestige' | 'r18dev' | 'theporndb' | 'wikipedia' | 'xcity';
+export type SiteName = '10musume' | '1pondo' | 'airav' | 'avbase' | 'avsox' | 'avwiki' | 'c0930' | 'caribbeancom' | 'dahlia' | 'data18' | 'dmm' | 'faleno' | 'fc2' | 'fc2club' | 'fc2ppvdb' | 'freejavbt' | 'gamma' | 'getchu' | 'gfriends' | 'giga' | 'guidechannel' | 'h0930' | 'h4610' | 'heyzo' | 'iqqtv' | 'jav321' | 'javbus' | 'javdb' | 'javlibrary' | 'kin8' | 'mgstage' | 'minnano' | 'muramura' | 'official' | 'onepondochannel' | 'pacopacomama' | 'prestige' | 'r18dev' | 'shiroutoname' | 'showchannel' | 'theporndb' | 'wikipedia' | 'xcity';
 
 /**
  * SiteOutcomeKind

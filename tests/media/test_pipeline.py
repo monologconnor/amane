@@ -152,7 +152,10 @@ async def test_poster_crop_gated_by_content_type(
     expect_crop: bool,
     desc: str,
 ):
-    """只对允许的类型裁切; 不允许时也不为裁切临时下载 thumb."""
+    """裁切只对允许的类型启用; 其余类型不裁切.
+
+    欧美没有竖版海报, 改由模糊合成 (``blur_poster``) 生成, 因此同样会下载 thumb.
+    """
     cfg = HotSettings(scraping=ScrapingConfig(download_resources=[DownloadableResource.poster]))
     client = FakeClient({"https://s/t.jpg": (800, 538)})
     out = await materialize_images(
@@ -169,6 +172,10 @@ async def test_poster_crop_gated_by_content_type(
         assert len(out.poster_urls) == 1, desc
         assert out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX), desc
         assert "https://s/t.jpg" in client.downloaded, desc
+    elif content_type is ContentType.WESTERN:
+        # 欧美没有竖版海报: 改由模糊合成产出, 不再空手.
+        assert len(out.poster_urls) == 1, desc
+        assert out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX), desc
     else:
         assert out.poster_urls == [], desc
         assert "https://s/t.jpg" not in client.downloaded, desc

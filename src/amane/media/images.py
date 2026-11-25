@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 import structlog
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from ..enums import WatermarkCorner, WatermarkKind
 from ..parsing import ContentType, FileInfo, Mosaic, shows_uncensored
@@ -20,6 +20,11 @@ _DEFAULT_JPEG_QUALITY = 95
 # 自动裁切假定封面是横版夹页: 右侧 height × poster_ratio 为竖版海报. 仅传统 JAV 类型符合;
 # 欧美与 FC2 的来源只给横版场景图, 国产 / 动漫 / 素人的封面不保证是夹页.
 _AUTO_CROP_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.CENSORED, ContentType.UNCENSORED})
+# 只有横版场景图的类型: 裁切会把多演员的画面切掉一部分, 改由横版图生成海报 (见 blur_poster).
+_AUTO_BLUR_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.WESTERN})
+
+#: 背景模糊半径 (相对画布短边的比例, 渲染时换算成像素).
+_DEFAULT_BLUR_RADIUS_RATIO = 0.04
 
 # 与自动右侧比 `0.7000` 共存于 op=crop.
 CROP_BOX_ARGS_PREFIX = "box:"
@@ -132,6 +137,25 @@ def allows_poster_crop(content_type: ContentType) -> bool:
     return content_type in _AUTO_CROP_CONTENT_TYPES
 
 
+def allows_blur_poster(content_type: ContentType) -> bool:
+    """没有竖版海报的类型: 用横版图合成海报, 不裁切."""
+    return content_type in _AUTO_BLUR_CONTENT_TYPES
+
+
+def should_blur_poster(candidate_size: tuple[int, int] | None, *, vertical_max_ratio: float = 0.8) -> bool:
+    """只在没有可用竖版候选时合成.
+
+    候选本身已是竖版 (宽/高 ≤ ``vertical_max_ratio``) 就沿用, 哪怕偏矮: 合成会把完整横版画面
+    缩进竖版, 反而不如原生竖版海报.
+    """
+    if candidate_size is None:
+        return True
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
+        return True
+    return (width / height) > vertical_max_ratio
+
+
 def needs_upscale(
     size: tuple[int, int] | None,
     file_bytes: int,
@@ -173,6 +197,49 @@ def crop_poster(
         return True
     except Exception as e:
         logger.warning("poster crop failed", path=str(thumb_path), error=str(e))
+        return False
+
+
+def blur_poster(
+    thumb_path: Path,
+    poster_path: Path,
+    *,
+    poster_ratio: float = _DEFAULT_POSTER_RATIO,
+    jpeg_quality: int = _DEFAULT_JPEG_QUALITY,
+    blur_radius_ratio: float = _DEFAULT_BLUR_RADIUS_RATIO,
+) -> bool:
+    """横版图 → 竖版海报: 等比放大模糊作底, 中间叠等比缩放的整张图.
+
+    欧美来源只有横版场景图, 裁切会把多演员的画面切掉一部分 (只留一个人). 这里保留完整画面:
+    背景填满画布并模糊, 前景按画布宽度等比缩放后垂直居中, 上下留出的模糊区不丢信息.
+    """
+    try:
+        with Image.open(thumb_path) as img:
+            img = img.convert("RGB")
+            w, h = img.size
+            if w <= 0 or h <= 0:
+                return False
+            target_w = int(h * poster_ratio)
+            if target_w <= 0:
+                return False
+            # 背景: cover 填满画布 (居中裁剪), 再按画布短边比例模糊.
+            scale = max(target_w / w, h / h)
+            bg_w, bg_h = int(w * scale), int(h * scale)
+            background = img.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
+            left = (bg_w - target_w) // 2
+            top = (bg_h - h) // 2
+            background = background.crop((left, top, left + target_w, top + h))
+            radius = max(1, int(min(target_w, h) * blur_radius_ratio))
+            background = background.filter(ImageFilter.GaussianBlur(radius))
+            # 前景: 与画布同宽, 等比缩放后垂直居中.
+            fg_h = int(h * target_w / w)
+            foreground = img.resize((target_w, fg_h), Image.Resampling.LANCZOS)
+            background.paste(foreground, (0, (h - fg_h) // 2))
+            poster_path.parent.mkdir(parents=True, exist_ok=True)
+            _save_jpeg(background, poster_path, jpeg_quality)
+            return True
+    except Exception as e:
+        logger.warning("poster blur failed", path=str(thumb_path), error=str(e))
         return False
 
 
