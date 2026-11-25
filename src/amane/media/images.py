@@ -119,17 +119,25 @@ def should_crop_poster(
 ) -> bool:
     """只依据尺寸与阈值判定. 无 thumb 尺寸则 False. 无 poster 候选则 True.
 
-    候选已足够高 (b/h ≥ skip_ratio) 则不裁剪: 裁剪有错位风险.
+    候选本身已是竖版 (宽/高 ≤ 0.8) 就当作原生海报, 不裁剪 —— 它是设计好的海报, 从封面裁一条
+    只会切掉构图与文字. 高比阈值只用于判断"候选是不是被缩小过的横版图": 候选够高 (b/h ≥
+    skip_ratio) 时不裁, 裁剪有错位风险.
     """
     if thumb_size is None:
         return False
     if candidate_size is None:
         return True
-    h = thumb_size[1]
-    b = candidate_size[1]
-    if h <= 0 or b <= 0:
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
         return False
-    return (b / h) < skip_ratio
+    # 原生竖版海报: 裁它反而更差 (实测 DMM 的 ps 是 612x833 的成品海报, 从 1771x1250 的封面
+    # 右侧裁出来会把左侧标题切掉一半).
+    if (width / height) <= 0.8:
+        return False
+    h = thumb_size[1]
+    if h <= 0:
+        return False
+    return (height / h) < skip_ratio
 
 
 def allows_poster_crop(content_type: ContentType) -> bool:

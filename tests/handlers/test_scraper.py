@@ -389,7 +389,12 @@ class TestScrapeHandler:
                 )
 
         class FakeWebClient:
-            sizes: ClassVar = {"https://s/t.jpg": (800, 538), "https://s/p.jpg": (300, 420)}
+            # 候选的形态决定走哪条路: 有码片用横版候选验证裁切, 欧美片用竖版候选验证"原样保留"
+            # (竖版候选已是原生海报, 不裁也不合成).
+            sizes: ClassVar = {
+                "https://s/t.jpg": (800, 538),
+                "https://s/p.jpg": (600, 420) if content_type is ContentType.CENSORED else (300, 420),
+            }
 
             async def download(self, url, dest, **kwargs) -> bool:
                 dest.parent.mkdir(parents=True, exist_ok=True)

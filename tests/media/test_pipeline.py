@@ -63,11 +63,12 @@ class FakeClient:
 
 @pytest.mark.asyncio
 async def test_poster_cropped_when_candidate_small(resource_store: ResourceStore, tmp_path: Path):
-    """poster 候选偏矮 → 从 thumb 按配置 poster_ratio 靠右裁, 不用候选长宽比."""
+    """横版 poster 候选偏矮 → 从 thumb 按配置 poster_ratio 靠右裁, 不用候选长宽比."""
     client = FakeClient(
         {
             "https://s/t.jpg": (800, 538),
-            "https://s/p.jpg": (300, 420),  # b/h=0.78 < 0.9 → 裁; 候选比 ≈0.714 ≠ 配置 0.7
+            # 横版 (600/420≈1.43) 且高度 420/538=0.78 < 0.9 → 裁.
+            "https://s/p.jpg": (600, 420),
         }
     )
     cfg = HotSettings()  # sr.enabled 默认 False; poster_ratio 默认 0.7
