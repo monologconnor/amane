@@ -1035,5 +1035,18 @@
         "description": "Recompute an entry's vectors as soon as its images change; keeps the model resident"
       }
     }
+  },
+  "tabDescriptions": {
+    "scraping": "Decides where film metadata comes from, which fields are taken, and how posters and trailers are stored. Type routes group sources per content type; field priority and blacklist override individual fields. The poster and trailer settings below apply to every type.",
+    "media_server": "Media server connection used to refresh libraries and write metadata back.",
+    "actor_scraping": "Sources and field overrides for actor metadata.",
+    "agent": "LLM access: official-site inference, translation, and any other step that needs judgement.",
+    "network": "Global proxy, timeouts, and browser engine. A single source can override the proxy in Site config.",
+    "worker": "Task queue concurrency and polling interval.",
+    "watcher": "Watches the download directory and scrapes new files automatically.",
+    "logging": "Log level and debug capture toggles.",
+    "sr": "Local super-resolution model for upscaling low-resolution posters.",
+    "watermark": "Cover watermark replacement rules.",
+    "r18": "Access settings for R18 sites."
   }
 }

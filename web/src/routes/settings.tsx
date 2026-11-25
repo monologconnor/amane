@@ -113,12 +113,18 @@ function SettingsPage() {
               if (!sectionSchema || typeof sectionSchema === "boolean") return null;
               // Schema 顶层 key 运行时才知; 桥接到按 section 切分的表单 values.
               const sectionValues = (values as Record<string, Record<string, unknown>>)[key] ?? {};
+              const sectionDesc = t(`tabDescriptions.${key}` as never, { defaultValue: "" });
               return (
                 <Paper key={key} withBorder p="md">
-                  <Text fw={600} mb="md">
+                  <Text fw={600} mb={sectionDesc ? 2 : "md"}>
                     {/* Schema 顶层分组名运行时才知, 动态表单例外. */}
                     {t(`tabs.${key}` as never, { defaultValue: key })}
                   </Text>
+                  {sectionDesc && (
+                    <Text size="xs" c="dimmed" mb="md">
+                      {sectionDesc}
+                    </Text>
+                  )}
                   <SchemaForm
                     schema={sectionSchema}
                     prefix={key}
