@@ -26,6 +26,8 @@ _AUTO_BLUR_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.WESTER
 
 #: 背景模糊半径 (相对画布短边的比例, 渲染时换算成像素).
 _DEFAULT_BLUR_RADIUS_RATIO = 0.04
+#: 合成海报的固定高度: 由我们生成, 统一尺寸让片库外观整齐.
+_DEFAULT_BLUR_HEIGHT = 800
 
 # 与自动右侧比 `0.7000` 共存于 op=crop.
 CROP_BOX_ARGS_PREFIX = "box:"
@@ -239,34 +241,44 @@ def blur_poster(
     poster_ratio: float = _DEFAULT_POSTER_RATIO,
     jpeg_quality: int = _DEFAULT_JPEG_QUALITY,
     blur_radius_ratio: float = _DEFAULT_BLUR_RADIUS_RATIO,
+    poster_height: int = _DEFAULT_BLUR_HEIGHT,
 ) -> bool:
     """横版图 → 竖版海报: 等比放大模糊作底, 中间叠等比缩放的整张图.
 
-    欧美来源只有横版场景图, 裁切会把多演员的画面切掉一部分 (只留一个人). 这里保留完整画面:
-    背景填满画布并模糊, 前景按画布宽度等比缩放后垂直居中, 上下留出的模糊区不丢信息.
+    裁切会把多演员的画面切掉一部分 (只留一个人), 这里保留完整画面: 背景填满画布并模糊,
+    前景等比缩放后居中, 上下留出的模糊区不丢信息.
+
+    输出尺寸固定为 ``poster_height × poster_height * poster_ratio`` —— 合成海报是我们生成的,
+    统一高度能让片库看起来整齐; 源图多小就放大到该高度, 大到该高度就缩下来.
     """
     try:
         with Image.open(thumb_path) as img:
             img = img.convert("RGB")
             w, h = img.size
-            if w <= 0 or h <= 0:
+            if w <= 0 or h <= 0 or poster_height <= 0:
                 return False
-            target_w = int(h * poster_ratio)
+            target_h = poster_height
+            target_w = int(target_h * poster_ratio)
             if target_w <= 0:
                 return False
             # 背景: cover 填满画布 (居中裁剪), 再按画布短边比例模糊.
-            scale = max(target_w / w, h / h)
+            scale = max(target_w / w, target_h / h)
             bg_w, bg_h = int(w * scale), int(h * scale)
             background = img.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
             left = (bg_w - target_w) // 2
-            top = (bg_h - h) // 2
-            background = background.crop((left, top, left + target_w, top + h))
-            radius = max(1, int(min(target_w, h) * blur_radius_ratio))
+            top = (bg_h - target_h) // 2
+            background = background.crop((left, top, left + target_w, top + target_h))
+            radius = max(1, int(min(target_w, target_h) * blur_radius_ratio))
             background = background.filter(ImageFilter.GaussianBlur(radius))
-            # 前景: 与画布同宽, 等比缩放后垂直居中.
+            # 前景: 先按画布宽度铺满; 竖版源会超出画布高度, 那就改为按高度铺满、水平居中.
             fg_h = int(h * target_w / w)
-            foreground = img.resize((target_w, fg_h), Image.Resampling.LANCZOS)
-            background.paste(foreground, (0, (h - fg_h) // 2))
+            if fg_h <= target_h:
+                foreground = img.resize((target_w, fg_h), Image.Resampling.LANCZOS)
+                background.paste(foreground, (0, (target_h - fg_h) // 2))
+            else:
+                fg_w = int(w * target_h / h)
+                foreground = img.resize((fg_w, target_h), Image.Resampling.LANCZOS)
+                background.paste(foreground, ((target_w - fg_w) // 2, 0))
             poster_path.parent.mkdir(parents=True, exist_ok=True)
             _save_jpeg(background, poster_path, jpeg_quality)
             return True
