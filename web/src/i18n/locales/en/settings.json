@@ -53,30 +53,30 @@
       },
       "poster": {
         "label": "Poster generation",
-        "description": "Two ways to get a poster: crop a slice out of the cover, or compose the whole landscape image over a blurred backdrop. Western titles only have landscape stills (cropping cuts performers out), so they always compose; censored titles honour both switches; uncensored titles follow \"Uncensored strategy\".",
+        "description": "How posters are produced.",
         "crop": {
           "label": "Crop poster",
-          "description": "Cut a portrait slice from the right side of the cover. Works when the cover is a landscape jacket; an existing portrait poster is never cropped."
+          "description": "Cut a portrait slice from the cover. A native portrait poster is never cropped."
         },
         "crop_ratio": {
           "label": "Crop ratio",
-          "description": "Width-to-height ratio of the cropped poster; 0.7 is close to the common 379x538."
+          "description": "Width-to-height ratio; 0.7 is about 379x538."
         },
         "crop_skip_ratio": {
           "label": "Crop skip threshold",
-          "description": "Skip cropping when existing poster height / cover height reaches this fraction. Only applies to landscape candidates — a portrait candidate is treated as a native poster and never cropped."
+          "description": "Skip cropping when the poster reaches this fraction of the cover height. Landscape candidates only."
         },
         "blur": {
           "label": "Compose poster",
-          "description": "Use the cover as a backdrop: scale to fill, blur it, and overlay the complete image. Use this when cropping would cut content out."
+          "description": "Blurred landscape backdrop with the full image on top. Use when cropping would cut content."
         },
         "blur_height": {
           "label": "Compose height",
-          "description": "Fixed height of composed posters; width = height x crop ratio. A uniform size keeps the library tidy — small sources are upscaled, large ones downscaled."
+          "description": "Output height; width follows the crop ratio."
         },
         "uncensored_mode": {
           "label": "Uncensored strategy",
-          "description": "Uncensored studios differ wildly (caribbeancom 400x545 vs HEYZO 136x194). \"Always compose\" keeps the library visually uniform; \"compose when poor\" keeps clear native posters; \"crop when poor\" is the legacy behaviour.",
+          "description": "How to handle uncensored posters of uneven quality.",
           "options": {
             "always_blur": "Always compose",
             "blur_when_poor": "Compose when poor",
@@ -85,12 +85,12 @@
         },
         "jpeg_quality": {
           "label": "JPEG quality",
-          "description": "Image save quality (1-100); higher means larger files."
+          "description": "Save quality (1-100); affects cropping, composing, and watermarks."
         }
       },
       "multi_trailer": {
         "label": "Multiple trailers",
-        "description": "Whether to keep multiple trailers. Off: a single trailer.mp4 (path from the library's Trailer template). On: all of them under trailers/, named {video}-trailer1.mp4, -trailer2.mp4, ... This naming is fixed and ignores the template."
+        "description": "Off: a single trailer.mp4. On: all of them under trailers/."
       },
       "field_priority": {
         "label": "Field Priority",
@@ -488,7 +488,7 @@
           },
           "trailer_mode": {
             "label": "Trailer scope",
-            "description": "Which videos to fetch when the source offers several. Pick one kind, or \"Both\" to fetch each — the total setting decides how many are kept.",
+            "description": "Pick one kind, or \"both\" to fetch each.",
             "options": {
               "trailer": "Full trailer only",
               "preview": "Preview only",
@@ -1037,15 +1037,15 @@
     }
   },
   "tabDescriptions": {
-    "scraping": "Decides where film metadata comes from, which fields are taken, and how posters and trailers are stored. Type routes group sources per content type; field priority and blacklist override individual fields. The poster and trailer settings below apply to every type.",
-    "media_server": "Media server connection used to refresh libraries and write metadata back.",
+    "scraping": "Where metadata comes from, and how posters/trailers are saved.",
+    "media_server": "Media server connection for refreshing libraries and writing metadata back.",
     "actor_scraping": "Sources and field overrides for actor metadata.",
-    "agent": "LLM access: official-site inference, translation, and any other step that needs judgement.",
-    "network": "Global proxy, timeouts, and browser engine. A single source can override the proxy in Site config.",
-    "worker": "Task queue concurrency and polling interval.",
-    "watcher": "Watches the download directory and scrapes new files automatically.",
-    "logging": "Log level and debug capture toggles.",
-    "sr": "Local super-resolution model for upscaling low-resolution posters.",
+    "agent": "LLM access for official-site inference and translation.",
+    "network": "Global proxy, timeouts, and browser engine.",
+    "worker": "Task concurrency and polling interval.",
+    "watcher": "Watches the download directory and scrapes new files.",
+    "logging": "Log level and debug capture.",
+    "sr": "Local super-resolution for low-resolution posters.",
     "watermark": "Cover watermark replacement rules.",
     "r18": "Access settings for R18 sites."
   }
