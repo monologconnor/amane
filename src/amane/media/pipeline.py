@@ -3,6 +3,7 @@
 与整理到媒体库路径无关. 任一步失败不抛, 仅降级.
 """
 
+import contextlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -10,7 +11,7 @@ from typing import TYPE_CHECKING
 import structlog
 
 from ..config import DownloadableResource
-from ..enums import UncensoredPosterMode
+from ..enums import PosterPrefer, UncensoredPosterMode
 from ..parsing import ContentType
 from ..sr import get_preset_meta, run_SR
 from .images import (
@@ -77,6 +78,29 @@ async def _acquire_first(urls: list[str], store: ResourceStore, client: WebClien
         if local:
             return url, local
     return None, None
+
+
+async def _acquire_best(
+    urls: list[str], store: ResourceStore, client: WebClient, *, prefer_largest: bool
+) -> tuple[str | None, Path | None]:
+    """取海报: 默认按序命中即停; 要求最大图时全部下载后比最长边.
+
+    不同来源的图尺寸差很多 (同片可能 147x200 与 1032x1472 并存), 顺序取会拿到小的那张.
+    """
+    if not prefer_largest:
+        return await _acquire_first(urls, store, client)
+    best_url: str | None = None
+    best_local: Path | None = None
+    best_edge = -1
+    for url in urls:
+        local = await store.acquire(url, client)
+        if not local:
+            continue
+        size = probe_size(local)
+        edge = max(size) if size else 0
+        if edge > best_edge:
+            best_url, best_local, best_edge = url, local, edge
+    return best_url, best_local
 
 
 def sr_args_dict(cfg: SrConfig) -> dict:
@@ -162,8 +186,19 @@ async def materialize_images(
     poster_winner: str | None = None
     poster_candidate_local: Path | None = None
     result_poster_urls = list(poster_urls)
+    poster_prefer_largest = config.scraping.poster.prefer is PosterPrefer.LARGEST
     if DownloadableResource.poster in kinds:
-        poster_winner, poster_candidate_local = await _acquire_first(poster_urls, store, client)
+        poster_winner, poster_candidate_local = await _acquire_best(
+            poster_urls,
+            store,
+            client,
+            prefer_largest=poster_prefer_largest,
+        )
+        # 下游按顺序取第一个可用, 所以把选中的那张提到首位, 否则「取最大」不会生效.
+        if poster_prefer_largest and poster_winner and result_poster_urls[:1] != [poster_winner]:
+            with contextlib.suppress(ValueError):
+                result_poster_urls.remove(poster_winner)
+            result_poster_urls.insert(0, poster_winner)
 
         # 裁剪与合成都需要 thumb 本地文件; 若未选 thumb 下载, 为这一步临时 acquire 首个 thumb.
         if thumb_local is None and thumb_urls and (crop_enabled or blur_enabled):

@@ -86,6 +86,14 @@
         "jpeg_quality": {
           "label": "JPEG quality",
           "description": "Save quality (1-100); affects cropping, composing, and watermarks."
+        },
+        "prefer": {
+          "label": "Poster source preference",
+          "description": "How to pick when several sources offer a poster. \"Largest\" downloads every candidate first.",
+          "options": {
+            "first": "First by source order",
+            "largest": "Largest resolution"
+          }
         }
       },
       "multi_trailer": {

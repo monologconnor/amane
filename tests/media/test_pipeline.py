@@ -9,7 +9,7 @@ import sqlalchemy.exc
 from PIL import Image
 
 from amane.config import HotSettings, ScrapingConfig, SrConfig
-from amane.enums import DownloadableResource, UncensoredPosterMode
+from amane.enums import DownloadableResource, PosterPrefer, UncensoredPosterMode
 from amane.media import CropRotation, ResourceStore, manual_crop_image, materialize_images
 from amane.media import pipeline as pipeline_mod
 from amane.parsing import ContentType
@@ -59,6 +59,43 @@ class FakeClient:
 
     async def resolve_final_url(self, url: str, **kwargs) -> str:
         return url
+
+
+@pytest.mark.parametrize(
+    ("label", "prefer", "expected"),
+    [
+        # 默认按候选链顺序, 命中即停.
+        ("first", PosterPrefer.FIRST, "https://s/small.jpg"),
+        # 要求最大图时全部下载后比最长边.
+        ("largest", PosterPrefer.LARGEST, "https://s/large.jpg"),
+    ],
+)
+@pytest.mark.asyncio
+async def test_poster_prefer(resource_store: ResourceStore, tmp_path: Path, label: str, prefer, expected: str) -> None:
+    """多来源都给海报时, 取法按配置决定: 顺序第一个 / 最长边最大."""
+    from amane.config.manager import PosterConfig, ScrapingConfig
+
+    client = FakeClient(
+        {
+            "https://s/small.jpg": (147, 200),
+            "https://s/large.jpg": (1032, 1472),
+            "https://s/pl.jpg": (1920, 1080),
+        }
+    )
+    cfg = HotSettings(scraping=ScrapingConfig(poster=PosterConfig(prefer=prefer)))
+    out = await materialize_images(
+        ["https://s/small.jpg", "https://s/large.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        cfg,
+        tmp_path,
+        content_type=ContentType.CENSORED,
+    )
+
+    # 候选链保留全部, 只是把选中的提到首位 (下游按顺序取第一个).
+    assert out.poster_urls[0] == expected, label
 
 
 @pytest.mark.asyncio

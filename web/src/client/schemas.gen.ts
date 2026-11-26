@@ -3153,6 +3153,7 @@ export const HotSettingsSchema = {
                     crop_ratio: 0.7,
                     crop_skip_ratio: 0.9,
                     jpeg_quality: 95,
+                    prefer: 'first',
                     uncensored_mode: 'blur_when_poor'
                 },
                 multi_trailer: false,
@@ -3161,16 +3162,14 @@ export const HotSettingsSchema = {
                         'mgstage',
                         'dmm',
                         'javdb',
-                        'javbus',
-                        'avwiki',
-                        'shiroutoname'
+                        'javbus'
                     ],
                     censored: [
+                        'mgstage',
                         'dmm',
                         'javdb',
                         'javbus',
-                        'official',
-                        'avwiki'
+                        'official'
                     ],
                     chinese: [
                         'iqqtv',
@@ -3197,16 +3196,13 @@ export const HotSettingsSchema = {
                         'freejavbt',
                         '1pondo',
                         'caribbeancom',
-                        'showchannel',
                         '10musume',
                         'pacopacomama',
                         'muramura',
                         'h4610',
                         'c0930',
                         'h0930',
-                        'heyzo',
-                        'guidechannel',
-                        'onepondochannel'
+                        'heyzo'
                     ],
                     western: [
                         'theporndb',
@@ -3215,17 +3211,7 @@ export const HotSettingsSchema = {
                         'official_generic'
                     ]
                 },
-                field_priority: {
-                    actors: [
-                        'avwiki',
-                        'shiroutoname'
-                    ],
-                    extrafanart: [
-                        'showchannel',
-                        'guidechannel',
-                        'onepondochannel'
-                    ]
-                },
+                field_priority: {},
                 field_blacklist: {},
                 field_language: {
                     actors: 'zh_cn',
@@ -3291,19 +3277,6 @@ export const HotSettingsSchema = {
                         use_proxy: true
                     },
                     avsox: {
-                        cookie: {},
-                        languages: [
-                            'zh',
-                            'ja',
-                            'en'
-                        ],
-                        official_routes: {},
-                        rate_limit: 2,
-                        trailer_mode: 'all',
-                        use_browser: 'auto',
-                        use_proxy: true
-                    },
-                    avwiki: {
                         cookie: {},
                         languages: [
                             'zh',
@@ -3486,19 +3459,6 @@ export const HotSettingsSchema = {
                         use_proxy: true
                     },
                     giga: {
-                        cookie: {},
-                        languages: [
-                            'zh',
-                            'ja',
-                            'en'
-                        ],
-                        official_routes: {},
-                        rate_limit: 2,
-                        trailer_mode: 'all',
-                        use_browser: 'auto',
-                        use_proxy: true
-                    },
-                    guidechannel: {
                         cookie: {},
                         languages: [
                             'zh',
@@ -3706,19 +3666,6 @@ export const HotSettingsSchema = {
                         use_browser: 'auto',
                         use_proxy: true
                     },
-                    onepondochannel: {
-                        cookie: {},
-                        languages: [
-                            'zh',
-                            'ja',
-                            'en'
-                        ],
-                        official_routes: {},
-                        rate_limit: 2,
-                        trailer_mode: 'all',
-                        use_browser: 'auto',
-                        use_proxy: true
-                    },
                     pacopacomama: {
                         cookie: {},
                         languages: [
@@ -3746,32 +3693,6 @@ export const HotSettingsSchema = {
                         use_proxy: true
                     },
                     r18dev: {
-                        cookie: {},
-                        languages: [
-                            'zh',
-                            'ja',
-                            'en'
-                        ],
-                        official_routes: {},
-                        rate_limit: 2,
-                        trailer_mode: 'all',
-                        use_browser: 'auto',
-                        use_proxy: true
-                    },
-                    shiroutoname: {
-                        cookie: {},
-                        languages: [
-                            'zh',
-                            'ja',
-                            'en'
-                        ],
-                        official_routes: {},
-                        rate_limit: 2,
-                        trailer_mode: 'all',
-                        use_browser: 'auto',
-                        use_proxy: true
-                    },
-                    showchannel: {
                         cookie: {},
                         languages: [
                             'zh',
@@ -7533,6 +7454,10 @@ export const PosterConfigSchema = {
             $ref: '#/components/schemas/UncensoredPosterMode',
             default: 'blur_when_poor'
         },
+        prefer: {
+            $ref: '#/components/schemas/PosterPrefer',
+            default: 'first'
+        },
         jpeg_quality: {
             type: 'integer',
             maximum: 100,
@@ -7544,6 +7469,16 @@ export const PosterConfigSchema = {
     type: 'object',
     title: 'PosterConfig',
     description: '海报生成: 裁切与合成的全部参数.\n\n海报来源有两条路: 从封面裁一条竖版 (``crop``), 或用整张横版图合成 (``blur``).\n无码片用哪种由 ``uncensored_mode`` 决定; 欧美只有横版素材, 固定走合成.'
+} as const;
+
+export const PosterPreferSchema = {
+    type: 'string',
+    enum: [
+        'first',
+        'largest'
+    ],
+    title: 'PosterPrefer',
+    description: '多个来源都给出海报时的取法.\n\n来源路由决定候选链的顺序, 但不同来源的图尺寸差很多: 同一部片可能有 147x200 的缩略与\n1032x1472 的高清并存, 顺序取会拿到小的那张.'
 } as const;
 
 export const R18ConfigSchema = {
@@ -8814,6 +8749,7 @@ export const ScrapingConfigSchema = {
                 blur: true,
                 blur_height: 800,
                 uncensored_mode: 'blur_when_poor',
+                prefer: 'first',
                 jpeg_quality: 95
             }
         },
@@ -8834,7 +8770,6 @@ export const ScrapingConfigSchema = {
                         'airav',
                         'avbase',
                         'avsox',
-                        'avwiki',
                         'c0930',
                         'caribbeancom',
                         'dahlia',
@@ -8848,7 +8783,6 @@ export const ScrapingConfigSchema = {
                         'gamma',
                         'getchu',
                         'giga',
-                        'guidechannel',
                         'h0930',
                         'h4610',
                         'heyzo',
@@ -8863,12 +8797,9 @@ export const ScrapingConfigSchema = {
                         'official',
                         'official_ai',
                         'official_generic',
-                        'onepondochannel',
                         'pacopacomama',
                         'prestige',
                         'r18dev',
-                        'shiroutoname',
-                        'showchannel',
                         'theporndb',
                         'xcity'
                     ]
@@ -8893,7 +8824,6 @@ export const ScrapingConfigSchema = {
                         'airav',
                         'avbase',
                         'avsox',
-                        'avwiki',
                         'c0930',
                         'caribbeancom',
                         'dahlia',
@@ -8907,7 +8837,6 @@ export const ScrapingConfigSchema = {
                         'gamma',
                         'getchu',
                         'giga',
-                        'guidechannel',
                         'h0930',
                         'h4610',
                         'heyzo',
@@ -8922,12 +8851,9 @@ export const ScrapingConfigSchema = {
                         'official',
                         'official_ai',
                         'official_generic',
-                        'onepondochannel',
                         'pacopacomama',
                         'prestige',
                         'r18dev',
-                        'shiroutoname',
-                        'showchannel',
                         'theporndb',
                         'xcity'
                     ]
@@ -8952,7 +8878,6 @@ export const ScrapingConfigSchema = {
                         'airav',
                         'avbase',
                         'avsox',
-                        'avwiki',
                         'c0930',
                         'caribbeancom',
                         'dahlia',
@@ -8966,7 +8891,6 @@ export const ScrapingConfigSchema = {
                         'gamma',
                         'getchu',
                         'giga',
-                        'guidechannel',
                         'h0930',
                         'h4610',
                         'heyzo',
@@ -8981,12 +8905,9 @@ export const ScrapingConfigSchema = {
                         'official',
                         'official_ai',
                         'official_generic',
-                        'onepondochannel',
                         'pacopacomama',
                         'prestige',
                         'r18dev',
-                        'shiroutoname',
-                        'showchannel',
                         'theporndb',
                         'xcity'
                     ]
@@ -9670,7 +9591,6 @@ export const SiteNameSchema = {
         'airav',
         'avbase',
         'avsox',
-        'avwiki',
         'c0930',
         'caribbeancom',
         'dahlia',
@@ -9685,7 +9605,6 @@ export const SiteNameSchema = {
         'getchu',
         'gfriends',
         'giga',
-        'guidechannel',
         'h0930',
         'h4610',
         'heyzo',
@@ -9701,12 +9620,9 @@ export const SiteNameSchema = {
         'official',
         'official_ai',
         'official_generic',
-        'onepondochannel',
         'pacopacomama',
         'prestige',
         'r18dev',
-        'shiroutoname',
-        'showchannel',
         'theporndb',
         'wikipedia',
         'xcity'

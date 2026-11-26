@@ -86,6 +86,14 @@
         "jpeg_quality": {
           "label": "JPEG 质量",
           "description": "保存质量 (1-100), 影响裁切、合成与水印。"
+        },
+        "prefer": {
+          "label": "海报取图方式",
+          "description": "多个来源都给海报时的取法。取最大会为每部片多下载若干张图。",
+          "options": {
+            "first": "按来源顺序取第一个",
+            "largest": "取分辨率最大的"
+          }
         }
       },
       "multi_trailer": {

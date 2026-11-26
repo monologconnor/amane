@@ -31,6 +31,7 @@ from ..enums import (
     DownloadableResource,
     Language,
     MetadataField,
+    PosterPrefer,
     SiteName,
     TrailerMode,
     UncensoredPosterMode,
@@ -403,6 +404,8 @@ class PosterConfig(BaseModel):
     """合成海报的固定高度; 宽度 = 高度 × crop_ratio."""
     uncensored_mode: UncensoredPosterMode = UncensoredPosterMode.BLUR_WHEN_POOR
     """无码片策略: 一律合成 / 低清才合成 / 低清才裁切."""
+    prefer: PosterPrefer = PosterPrefer.FIRST
+    """多个来源都给海报时的取法: 按路由顺序取第一个 / 全部下载后取最长边最大的."""
     jpeg_quality: int = Field(default=95, ge=1, le=100)
     """图片保存质量, 越高文件越大."""
 
