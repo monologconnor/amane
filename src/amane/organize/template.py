@@ -14,7 +14,9 @@ from ..parsing.file_info import (
     CONTENT_TYPE_VALUES,
     DEFINITION_VALUES,
     MOSAIC_NATURE_VALUES,
+    ContentType,
     FileInfo,
+    is_vr,
     mosaic_nature,
     split_number,
 )
@@ -55,6 +57,7 @@ TemplateVariables = TypedDict(
         "cd?": str,
         "sub?": str,
         "content_type": str,
+        "vr?": str,
         "mosaic?": str,
         "def?": str,
         "video_dir": str,
@@ -351,6 +354,13 @@ def _build_variables(
         "cd?": str(cd) if cd is not None else "",
         "sub?": "C" if file_info is not None and file_info.has_subtitle else "",
         "content_type": str(metadata.content_type),
+        "vr?": "VR"
+        if is_vr(
+            metadata.tags or [],
+            studio=metadata.studio,
+            western=metadata.content_type is ContentType.WESTERN,
+        )
+        else "",
         "mosaic?": str(nature)
         if (nature := mosaic_nature(file_info.mosaic if file_info else None, metadata.content_type))
         else "",

@@ -173,6 +173,7 @@
       "raw_relpath": "Source file path relative to the library root (includes filename and extension). e.g. /lib/A/B.mp4 → A/B.mp4",
       "mosaic?": "[optional] Mosaic",
       "content_type": "Content type",
+      "vr?": "[optional] VR marker; the segment is omitted for non-VR titles",
       "def?": "[optional] Resolution (from filename)",
       "cd?": "[optional] Part number",
       "sub?": "[optional] Subtitle status",

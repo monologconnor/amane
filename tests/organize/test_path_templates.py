@@ -228,6 +228,26 @@ def test_render_from_file(case: _RenderCase, media: Path) -> None:
     assert result.video == media.joinpath(*case.expected.split("/"))
 
 
+class TestVrPlaceholder:
+    """{vr?}: VR 片落到独立子目录, 非 VR 片该段省略."""
+
+    def _paths(self, media: Path, **meta):
+        wp = Library(name="t", path=str(media), video_template="{studio}/[{vr?}/]{number}.{ext}")
+        return resolve_paths(wp, _meta(**meta), ext="mp4").video
+
+    def test_japanese_vr_by_tag(self, media: Path):
+        out = self._paths(media, tags=["VR専用"])
+        assert out == media.joinpath("StudioX", "VR", "ABC-123.mp4")
+
+    def test_western_vr_by_studio(self, media: Path):
+        out = self._paths(media, content_type=ContentType.WESTERN, studio="RealJamVR", tags=[])
+        assert out == media.joinpath("RealJamVR", "VR", "ABC-123.mp4")
+
+    def test_non_vr_omits_segment(self, media: Path):
+        out = self._paths(media, tags=["美少女"])
+        assert out == media.joinpath("StudioX", "ABC-123.mp4")
+
+
 class TestResolvePathsBasic:
     """基本模板渲染."""
 
