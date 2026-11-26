@@ -262,7 +262,7 @@ def test_credential_free_values_untouched(secret_hot: HotSettings):
     changed = {path for path, value in original.items() if redacted[path] != value}
     untouched = {
         "network.browser.solver_url",
-        "scraping.poster_ratio",
+        "scraping.poster.crop_ratio",
         "scraping.site_config.javbus.use_browser",
         "r18.read_user",
     }
