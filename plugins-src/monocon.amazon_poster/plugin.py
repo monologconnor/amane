@@ -55,6 +55,8 @@ _LEAD_RATIO = 0.7
 #: 距离差在此以内视为同一张图的不同版本.
 _TIE_MARGIN = 0.01
 _TITLE_WORDS = 3
+#: 没有词边界的标题取前几个字符.
+_TITLE_CHARS = 8
 
 
 def _histogram(image: Image.Image) -> list[int]:
@@ -75,14 +77,27 @@ def _read_jan(image: Image.Image) -> str | None:
     return None
 
 
+def _actor_name(name: str) -> str:
+    """去掉括号里的曾用名; 带着括号检索 amazon 会一个都搜不到."""
+    return re.split(r"[（(]", name)[0].strip()
+
+
 def _search_terms(partial: MediaMetadata) -> str | None:
-    """演员名 + 标题前几个词; 两者都没有时无从检索."""
-    parts: list[str] = []
-    if partial.actors:
-        parts.append(partial.actors[0].name)
-    words = [w for w in re.split(r"[\s　]+", (partial.title or "").strip()) if w]
-    parts.extend(words[:_TITLE_WORDS])
-    return " ".join(parts) if parts else None
+    """演员名 + 标题片段.
+
+    日文标题大多没有空格, 按词切只会得到整条标题, 那样 amazon 搜不到; 这种情况改取固定
+    字数的片段, 并先去掉与演员名重复的前缀. 实测取 8 字可行, 取 12 字反而命中不了.
+    """
+    actor = _actor_name(partial.actors[0].name) if partial.actors else ""
+    title = (partial.title or "").strip()
+    parts = [actor] if actor else []
+    words = [w for w in re.split(r"[\s　]+", title) if w]
+    if len(words) > 1:
+        parts.extend(words[:_TITLE_WORDS])
+    elif title:
+        fragment = title[len(actor) :].strip() if actor and title.startswith(actor) else title
+        parts.append(fragment[:_TITLE_CHARS])
+    return " ".join(p for p in parts if p) or None
 
 
 def _large_image(url: str) -> str:
