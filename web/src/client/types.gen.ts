@@ -5087,7 +5087,7 @@ export type SrConfig = {
 /**
  * SrPreset
  */
-export type SrPreset = 'realesr-photo-4x' | 'waifu-photo-2x';
+export type SrPreset = 'realesr-photo-4x' | 'waifu-photo-2x' | 'amane-poster-4x';
 
 /**
  * TaskBatchAction

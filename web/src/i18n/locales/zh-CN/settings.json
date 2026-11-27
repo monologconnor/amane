@@ -754,7 +754,8 @@
         "description": "选择超分工具及倍率",
         "options": {
           "realesr-photo-4x": "Real-ESRGAN-photo-4x",
-          "waifu-photo-2x": "waifu2x-photo-2x"
+          "waifu-photo-2x": "waifu2x-photo-2x",
+          "amane-poster-4x": "封面专用 4x（微调）"
         }
       },
       "output_format": {

@@ -754,7 +754,8 @@
         "description": "Choose the upscaler and scale",
         "options": {
           "realesr-photo-4x": "Real-ESRGAN-photo-4x",
-          "waifu-photo-2x": "waifu2x-photo-2x"
+          "waifu-photo-2x": "waifu2x-photo-2x",
+          "amane-poster-4x": "Cover-tuned 4x (fine-tuned)"
         }
       },
       "output_format": {

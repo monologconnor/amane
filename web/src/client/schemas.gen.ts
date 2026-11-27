@@ -9881,7 +9881,8 @@ export const SrPresetSchema = {
     type: 'string',
     enum: [
         'realesr-photo-4x',
-        'waifu-photo-2x'
+        'waifu-photo-2x',
+        'amane-poster-4x'
     ],
     title: 'SrPreset'
 } as const;
