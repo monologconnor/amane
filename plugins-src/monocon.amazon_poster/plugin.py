@@ -55,8 +55,9 @@ _LEAD_RATIO = 0.7
 #: 距离差在此以内视为同一张图的不同版本.
 _TIE_MARGIN = 0.01
 _TITLE_WORDS = 3
-#: 没有词边界的标题取前几个字符.
-_TITLE_CHARS = 8
+#: 没有词边界的标题取前几个字符. 实测 5 字在多个番号上都命中; 更短会失去区分度,
+#: 更长则整串匹配不上 (amazon 的标题与厂牌站的措辞有出入).
+_TITLE_CHARS = 5
 
 
 def _histogram(image: Image.Image) -> list[int]:
@@ -86,7 +87,7 @@ def _search_terms(partial: MediaMetadata) -> str | None:
     """演员名 + 标题片段.
 
     日文标题大多没有空格, 按词切只会得到整条标题, 那样 amazon 搜不到; 这种情况改取固定
-    字数的片段, 并先去掉与演员名重复的前缀. 实测取 8 字可行, 取 12 字反而命中不了.
+    字数的片段, 并先去掉与演员名重复的前缀. 片段过短会失去区分度, 过长则整串匹配不上.
     """
     actor = _actor_name(partial.actors[0].name) if partial.actors else ""
     title = (partial.title or "").strip()
@@ -113,9 +114,13 @@ class AmazonPosterProvider(FilmSourceProvider):
     @override
     async def fetch(self, query: SearchQuery, options: FetchOptions | None = None) -> MediaMetadata | None:
         partial = query.partial_result
-        if partial is None or not partial.thumb_urls:
+        if partial is None:
             return None
-        reference = await self._histogram_of(partial.thumb_urls[0])
+        # 比对基准必须用竖版海报: 封面 (thumb) 是正反两面的展开图, 直方图与海报差得远.
+        reference_url = (partial.poster_urls or partial.thumb_urls or [None])[0]
+        if reference_url is None:
+            return None
+        reference = await self._histogram_of(reference_url)
         if reference is None:
             return None
 
