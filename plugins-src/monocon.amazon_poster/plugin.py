@@ -16,6 +16,8 @@ amazon 的商品主图往往是同款设计的清晰版, 因此作为补充来�
 
 from __future__ import annotations
 
+import asyncio
+import difflib
 import io
 import re
 from typing import override
@@ -54,10 +56,17 @@ _MAX_DISTANCE = 0.15
 _LEAD_RATIO = 0.7
 #: 距离差在此以内视为同一张图的不同版本.
 _TIE_MARGIN = 0.01
-_TITLE_WORDS = 3
+#: 先用标题相似度筛候选, 只对前几名下载原图; 每次下载都会增加被封的概率.
+_TITLE_PREFILTER = 3
+#: 标题相似度下限, 低于此值不进入图片比对. 只做粗筛, 最终仍以直方图为准.
+_MIN_TITLE_RATIO = 0.25
+#: 5xx 与连接类错误的退避秒数.
+_RETRY_BACKOFF = (0.0, 3.0, 8.0)
 #: 没有词边界的标题取前几个字符. 实测 5 字在多个番号上都命中; 更短会失去区分度,
 #: 更长则整串匹配不上 (amazon 的标题与厂牌站的措辞有出入).
 _TITLE_CHARS = 5
+#: 拉丁词整词保留: 系列名常是一个长单词 (``MOMOKAN``), 截断成 ``MOMOK`` 反而搜不到.
+_LATIN_WORD_MAX = 12
 
 
 def _histogram(image: Image.Image) -> list[int]:
@@ -84,25 +93,84 @@ def _actor_name(name: str) -> str:
 
 
 def _search_terms(partial: MediaMetadata) -> str | None:
-    """演员名 + 标题片段.
+    """演员名 + 标题开头固定字数.
 
-    日文标题大多没有空格, 按词切只会得到整条标题, 那样 amazon 搜不到; 这种情况改取固定
-    字数的片段, 并先去掉与演员名重复的前缀. 片段过短会失去区分度, 过长则整串匹配不上.
+    一律按字数截断, 不按词: 日文标题一个「词」常常就有十几个字 (``女子マネージャーは、
+    僕達の性処理ペット。``), 整串交给 amazon 会一个候选都搜不到. 实测 5 字在多个番号上都
+    命中; 更短会失去区分度, 更长则整串匹配不上.
     """
     actor = _actor_name(partial.actors[0].name) if partial.actors else ""
     title = (partial.title or "").strip()
+    if actor and title.startswith(actor):
+        title = title[len(actor) :].strip()
     parts = [actor] if actor else []
-    words = [w for w in re.split(r"[\s　]+", title) if w]
-    if len(words) > 1:
-        parts.extend(words[:_TITLE_WORDS])
-    elif title:
-        fragment = title[len(actor) :].strip() if actor and title.startswith(actor) else title
-        parts.append(fragment[:_TITLE_CHARS])
+    fragment = _title_fragment(title)
+    if fragment:
+        parts.append(fragment)
     return " ".join(p for p in parts if p) or None
+
+
+def _title_fragment(title: str) -> str:
+    """取标题开头用于检索的片段.
+
+    开头是拉丁词时整词保留 — 系列名常是一个长单词 (``MOMOKAN``), 截到 5 字会变成
+    ``MOMOK`` 而搜不到对应商品; 日文标题没有词边界, 仍按字数截断.
+    """
+    title = title.strip()
+    if not title:
+        return ""
+    words = re.split(r"[\s　]+", title)
+    # 连续的拉丁词整段保留, 合计不超过 _LATIN_WORD_MAX 字 (``Honey Trap`` / ``MOMOKAN``).
+    latin: list[str] = []
+    for word in words:
+        if not (word.isascii() and word.isalnum()) or not word:
+            break
+        if latin and sum(len(w) for w in latin) + len(word) + len(latin) > _LATIN_WORD_MAX:
+            break
+        if not latin and len(word) > _LATIN_WORD_MAX:
+            break
+        latin.append(word)
+    if latin:
+        return " ".join(latin)
+    return title[:_TITLE_CHARS].strip()
 
 
 def _large_image(url: str) -> str:
     return _SCALE_SUFFIX.sub(".jpg", url)
+
+
+def _title_of(chunk: str) -> str:
+    """从商品片段里取标题; 取不到就返回空串, 由调用方退回全量比对."""
+    alt = re.search(r'alt="([^"]{4,120})"', chunk)
+    if alt:
+        return alt.group(1)
+    heading = re.search(r"<h2[^>]*>(.*?)</h2>", chunk, re.S)
+    if heading:
+        return re.sub(r"<[^>]+>", "", heading.group(1)).strip()
+    return ""
+
+
+def _rank_by_title(found: dict[str, tuple[str, str]], wanted: str) -> list[str]:
+    """按标题相似度降序给出候选图片地址; 没有任何标题时退化为原始顺序."""
+    if not wanted.strip():
+        return [url for url, _ in found.values()]
+    scored: list[tuple[float, str]] = []
+    for url, title in found.values():
+        ratio = difflib.SequenceMatcher(None, wanted, title).ratio() if title else 0.0
+        scored.append((ratio, url))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    # 一个都达不到下限时保留全部, 交给直方图判断 — 标题措辞与厂牌站本就有出入.
+    kept = [url for ratio, url in scored if ratio >= _MIN_TITLE_RATIO]
+    return kept or [url for _, url in scored]
+
+
+def _worth_retry(exc: Exception) -> bool:
+    """5xx 与连接类错误值得重试; 4xx 说明请求本身有问题, 重试没有意义."""
+    failure = getattr(exc, "failure", None)
+    status = getattr(failure, "status", None)
+    if isinstance(status, int):
+        return status >= 500
+    return True
 
 
 class AmazonPosterProvider(FilmSourceProvider):
@@ -130,7 +198,8 @@ class AmazonPosterProvider(FilmSourceProvider):
         if keywords is None:
             return None
 
-        best = await self._best_candidate(keywords, reference)
+        wanted = f"{' '.join(a.name for a in partial.actors)} {partial.title or ''}"
+        best = await self._best_candidate(keywords, reference, wanted)
         if best is None:
             return None
         return MediaMetadata(number=query.number, poster_urls=[best])
@@ -169,29 +238,46 @@ class AmazonPosterProvider(FilmSourceProvider):
         self._cookies = cookies
         return cookies
 
-    async def _search(self, keywords: str) -> dict[str, str]:
-        try:
-            html = await self._http.get_text(
-                _SEARCH.format(query=quote(keywords)),
-                headers={"User-Agent": _MOBILE_UA, "Accept-Language": "ja-JP,ja;q=0.9"},
-                cookies=await self._session_cookies(),
-            )
-        except Exception:
-            return {}
+    async def _search(self, keywords: str) -> dict[str, tuple[str, str]]:
+        """返回 asin -> (图片地址, 商品标题). 标题用于在下载图片前先粗筛."""
+        html = await self._fetch_search(keywords)
         if not html:
             return {}
-        found: dict[str, str] = {}
+        found: dict[str, tuple[str, str]] = {}
         for match in _ASIN.finditer(html):
             chunk = html[match.end() : match.end() + 20000]
             image = _IMAGE.search(chunk)
-            if image and match.group(1) not in found:
-                found[match.group(1)] = _large_image(image.group(1))
+            if image is None or match.group(1) in found:
+                continue
+            found[match.group(1)] = (_large_image(image.group(1)), _title_of(chunk))
         return found
 
-    async def _best_candidate(self, keywords: str, reference: list[int]) -> str | None:
-        """取直方图最接近的候选; 必须低于阈值且显著领先次优."""
+    async def _fetch_search(self, keywords: str) -> str:
+        """搜索页带退避重试. amazon 对连续请求会返回 503, 一次失败就放弃会让整批刮削都拿不到."""
+        cookies = await self._session_cookies()
+        headers = {"User-Agent": _MOBILE_UA, "Accept-Language": "ja-JP,ja;q=0.9"}
+        url = _SEARCH.format(query=quote(keywords))
+        for delay in _RETRY_BACKOFF:
+            if delay:
+                await asyncio.sleep(delay)
+            try:
+                html = await self._http.get_text(url, headers=headers, cookies=cookies)
+            except Exception as exc:
+                if not _worth_retry(exc):
+                    return ""
+                continue
+            # amazon 会间歇性返回一个没有商品的页面 (200 但列表被过滤), 长度约为正常页的
+            # 一半. 没有商品卡片就当这次没成, 换一次会话再要.
+            if html and _ASIN.search(html):
+                return html
+        return ""
+
+    async def _best_candidate(self, keywords: str, reference: list[int], wanted: str) -> str | None:
+        """先按标题粗筛再比直方图; 必须低于阈值且显著领先次优."""
+        found = await self._search(keywords)
+        ranked = _rank_by_title(found, wanted)[:_TITLE_PREFILTER]
         scored: list[tuple[float, str]] = []
-        for url in list((await self._search(keywords)).values())[:10]:
+        for url in ranked:
             distance = await self._histogram_of(url)
             if distance is not None:
                 scored.append((_histogram_distance(reference, distance), url))
@@ -216,12 +302,14 @@ class Plugin(FilmSourcePlugin):
         return SourceDescriptor(
             id="monocon.amazon_poster",
             name="amazon_poster",
-            version="0.1.0",
+            version="0.2.1",
             capabilities=frozenset({SourceCapability.FILM_METADATA}),
             content_types=frozenset({"censored"}),
             metadata_fields=frozenset({"poster_urls"}),
             traits=frozenset({SourceTrait.NEEDS_PARTIAL}),
             urls=("https://www.amazon.co.jp",),
+            # 连续请求会被判定为爬虫并返回 503, 实测几十次请求后整段封禁.
+            rate_limit=2.0,
         )
 
     @override
