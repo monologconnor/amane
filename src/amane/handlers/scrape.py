@@ -3,7 +3,15 @@ from typing import TYPE_CHECKING, Protocol
 
 from structlog.contextvars import bind_contextvars
 
-from ..aggregate import SCALAR_FIELDS, AggregatedMetadata, CrawlerLike, FieldLanguage, aggregate, compile_priority
+from ..aggregate import (
+    ALL_FIELDS,
+    SCALAR_FIELDS,
+    AggregatedMetadata,
+    CrawlerLike,
+    FieldLanguage,
+    aggregate,
+    compile_priority,
+)
 from ..crawlers.models import SearchQuery
 from ..crawlers.site_roles import builtin_descriptors
 from ..db.models import TaskType
@@ -55,6 +63,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         self._translator = translator
         # 调度事实只从来源目录读取: 内置来源的 descriptor 由 profile() 合成, 插件来源由插件声明.
         catalog = source_catalog if source_catalog is not None else builtin_descriptors()
+        self._catalog = catalog
         self._multi_language_sources = frozenset(d.id for d in catalog if SourceTrait.MULTI_LANGUAGE in d.traits)
         self._partial_sources = frozenset(d.id for d in catalog if SourceTrait.NEEDS_PARTIAL in d.traits)
         self._file_hash_sources = frozenset(d.id for d in catalog if SourceTrait.USES_FILE_HASH in d.traits)
@@ -106,6 +115,7 @@ class ScrapeHandler(TaskHandler[ScrapePayload, ScrapeResult]):
         field_priority = compile_priority(
             route, self._config.scraping.field_priority, self._config.scraping.field_blacklist
         )
+        _drop_undeclared_fields(field_priority, self._catalog)
         field_language = self._config.scraping.field_language
 
         await self.report_progress(0, progress_total, "fetch")
@@ -361,3 +371,22 @@ def _previous_homepages(db_data: object) -> list[str]:
     if not isinstance(source_urls, dict):
         return []
     return [url for site, url in source_urls.items() if site in _OFFICIAL_SOURCES and isinstance(url, str)]
+
+
+def _drop_undeclared_fields(
+    field_priority: dict[MetadataField, list[str]],
+    catalog: Sequence[SourceDescriptor],
+) -> None:
+    """按来源声明裁剪字段链: 有声明但没列这个字段的, 从该字段的链上摘掉.
+
+    插件常常只提供一两个字段. 留在其余字段的链首会以「链首尚未执行」为由中断段间解析 —
+    需要第二段来源的字段全都定不了值, 段间快照就会缺演员名之类的基础信息, 依赖它的插件
+    也就跟着失效. 内置来源不声明字段 (空集表示什么都能提供), 不受影响.
+    """
+    declared = {d.id: d.metadata_fields for d in catalog if d.metadata_fields}
+    if not declared:
+        return
+    # ``field_priority`` 是 defaultdict, 未显式配置的字段只在取值时才生成链, items() 看不到它们.
+    for field in ALL_FIELDS:
+        chain = field_priority[field]
+        field_priority[field] = [site for site in chain if site not in declared or str(field) in declared[site]]

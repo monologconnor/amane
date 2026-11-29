@@ -1171,3 +1171,56 @@ def test_previous_homepages_tolerates_bad_shape() -> None:
     assert _previous_homepages(None) == []
     assert _previous_homepages(_FakeDbData("not a dict")) == []
     assert _previous_homepages(_FakeDbData({"official_ai": 123})) == []
+
+
+class TestDeclaredFieldChains:
+    """来源声明了字段清单时, 只保留它声明过的字段链."""
+
+    @pytest.mark.asyncio(loop_scope="function")
+    async def test_poster_only_plugin_at_route_head_keeps_scalars(self, repo: Repository, resource_store):
+        """只声明 poster_urls 的插件排在路由首位: 演员等字段仍要在第一段定值.
+
+        段间解析遇到「链上尚未执行的节点」会中断该字段. 插件只提供海报却被排进每个字段的链,
+        就会把演员一并挡掉, 第二段来源拿到的快照缺字段, 依赖演员的检索随即失效.
+        """
+
+        class Fetcher:
+            def __init__(self, metadata: MediaMetadata) -> None:
+                self._metadata = metadata
+                self.partials: list[object] = []
+
+            async def fetch(self, query, options=None) -> MediaMetadata | None:
+                self.partials.append(query.partial_result)
+                return self._metadata
+
+        phase1 = Fetcher(MediaMetadata.model_validate({"number": "DECL-001", "actors": ["Actor A"]}))
+        poster_only = Fetcher(MediaMetadata(number="DECL-001", poster_urls=["http://amazon.jpg"]))
+
+        catalog = (
+            SourceDescriptor(
+                id="acme.poster",
+                name="acme.poster",
+                metadata_fields=frozenset({"poster_urls"}),
+                traits=frozenset({"needs_partial"}),
+            ),
+            SourceDescriptor(id="dmm", name="dmm"),
+        )
+        config = _config_with({ContentType.CENSORED: ["acme.poster", "dmm"]})
+        h = ScrapeHandler(
+            repo=repo,
+            factory=FakeFactory({"acme.poster": poster_only, "dmm": phase1}),
+            resource_store=resource_store,
+            pipeline_config=config,
+            source_catalog=catalog,
+        )
+        media = await repo.create_media_file(library_id=1, path="/media/DECL-001.mp4")
+        result = await h.handle(
+            ScrapePayload(media_file_id=media.id, number="DECL-001", content_type=ContentType.CENSORED)
+        )
+
+        assert result.success is True
+        assert len(poster_only.partials) == 1
+        partial = poster_only.partials[0]
+        assert partial is not None
+        # 插件不提供演员, 就不该挡住这一段的解析.
+        assert [a.name for a in partial.actors] == ["Actor A"]
