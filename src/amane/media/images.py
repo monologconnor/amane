@@ -117,8 +117,16 @@ def probe_size(path: Path) -> tuple[int, int] | None:
         return None
 
 
+#: 官方海报的最长边低于此值就认为不够清晰, 改用封面合成.
+_BLUR_MIN_EDGE = 400
+
+
 def should_crop_poster(
-    thumb_size: tuple[int, int] | None, candidate_size: tuple[int, int] | None, *, skip_ratio: float = 0.9
+    thumb_size: tuple[int, int] | None,
+    candidate_size: tuple[int, int] | None,
+    *,
+    skip_ratio: float = 0.9,
+    min_edge: int = _BLUR_MIN_EDGE,
 ) -> bool:
     """只依据尺寸与阈值判定. 无 thumb 尺寸则 False. 无 poster 候选则 True.
 
@@ -136,7 +144,9 @@ def should_crop_poster(
     # 原生竖版海报: 裁它反而更差 (实测 DMM 的 ps 是 612x833 的成品海报, 从 1771x1250 的封面
     # 右侧裁出来会把左侧标题切掉一半).
     if (width / height) <= 0.8:
-        return False
+        # 原生竖版海报不裁. 但几百像素的缩略图例外: 它和封面是同一版面的等比缩小,
+        # 从封面裁出来反而清晰一倍以上 (实测 DMM 早期作品的 147x200 对 800x539 的封面).
+        return max(width, height) < min_edge
     h = thumb_size[1]
     if h <= 0:
         return False
@@ -165,10 +175,6 @@ def vr_poster_too_small(candidate_size: tuple[int, int] | None) -> bool:
 def allows_blur_poster(content_type: ContentType) -> bool:
     """没有竖版海报的类型: 用横版图合成海报, 不裁切."""
     return content_type in _AUTO_BLUR_CONTENT_TYPES
-
-
-#: 官方海报的最长边低于此值就认为不够清晰, 改用封面合成.
-_BLUR_MIN_EDGE = 400
 
 
 def should_blur_poster(

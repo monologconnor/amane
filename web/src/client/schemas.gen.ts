@@ -3150,6 +3150,7 @@ export const HotSettingsSchema = {
                     blur: true,
                     blur_height: 800,
                     crop: true,
+                    crop_min_edge: 400,
                     crop_ratio: 0.7,
                     crop_skip_ratio: 0.9,
                     jpeg_quality: 95,
@@ -7438,6 +7439,13 @@ export const PosterConfigSchema = {
             title: 'Crop Skip Ratio',
             default: 0.9
         },
+        crop_min_edge: {
+            type: 'integer',
+            maximum: 4000,
+            minimum: 0,
+            title: 'Crop Min Edge',
+            default: 400
+        },
         blur: {
             type: 'boolean',
             title: 'Blur',
@@ -8746,6 +8754,7 @@ export const ScrapingConfigSchema = {
                 crop: true,
                 crop_ratio: 0.7,
                 crop_skip_ratio: 0.9,
+                crop_min_edge: 400,
                 blur: true,
                 blur_height: 800,
                 uncensored_mode: 'blur_when_poor',

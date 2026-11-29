@@ -77,7 +77,7 @@ async def test_poster_prefer(resource_store: ResourceStore, tmp_path: Path, labe
 
     client = FakeClient(
         {
-            "https://s/small.jpg": (147, 200),
+            "https://s/small.jpg": (500, 700),
             "https://s/large.jpg": (1032, 1472),
             "https://s/pl.jpg": (1920, 1080),
         }
@@ -807,3 +807,25 @@ async def test_cache_hit_counts_as_success(resource_store: ResourceStore, tmp_pa
     assert out.poster_urls == ["https://s/live.jpg", "https://s/dead.jpg"]
     assert "https://s/live.jpg" not in client.downloaded  # 缓存命中, 无网络请求
     assert "https://s/dead.jpg" in client.downloaded
+
+
+@pytest.mark.asyncio
+async def test_tiny_portrait_poster_is_cropped(resource_store: ResourceStore, tmp_path: Path):
+    """147x200 这类缩略图虽是竖版, 仍要从封面裁: 它和封面是同一版面的等比缩小.
+
+    成品海报 (如 612x833) 不裁, 从封面裁一条会切掉构图与标题; 所以判定要同时看形态与尺寸.
+    """
+    client = FakeClient({"https://s/ps.jpg": (147, 200), "https://s/pl.jpg": (800, 539)})
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.CENSORED,
+    )
+
+    # 结果是内部派生的裁切图, 不再是那张 147x200.
+    assert out.poster_urls[0].startswith("/api/resources/")

@@ -398,6 +398,9 @@ class PosterConfig(BaseModel):
     """裁切宽高比 (w/h). 默认 0.7, 贴近常见 379x538."""
     crop_skip_ratio: float = Field(default=0.9, ge=0.5, le=1.0)
     """已有海报高度与封面高度之比超过此值则不裁切."""
+    crop_min_edge: int = Field(default=400, ge=0, le=4000)
+    """竖版候选的最长边低于此值仍从封面裁切. 几百像素的缩略图与封面是同一版面的等比缩小,
+    裁出来反而清晰一倍以上; 成品海报不裁, 否则会切掉构图与标题."""
     blur: bool = True
     """用整张横版图合成竖版海报 (模糊底 + 居中叠图), 不裁掉画面."""
     blur_height: int = Field(default=800, ge=200, le=4000)

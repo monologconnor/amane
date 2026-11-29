@@ -3734,6 +3734,10 @@ export type PosterConfig = {
      */
     crop_skip_ratio?: number;
     /**
+     * Crop Min Edge
+     */
+    crop_min_edge?: number;
+    /**
      * Blur
      */
     blur?: boolean;

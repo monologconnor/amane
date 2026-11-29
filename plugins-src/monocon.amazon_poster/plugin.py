@@ -52,6 +52,10 @@ _SCALE_SUFFIX = re.compile(r"\._[A-Z0-9_,]+_\.jpg$")
 
 #: 直方图距离上限. 命中的正确答案实测 0.07-0.11, 无关候选 0.28 起.
 _MAX_DISTANCE = 0.15
+#: 结构相关下限. 直方图只看配色, 撞色的无关商品也能过 (实测把动画封面配给了真人片,
+#: 距离 0.128 刚好低于阈值). 缩到 64x64 灰度比结构能把这类挡掉: 正确匹配中位 0.98,
+#: 误配 (合辑 / 同系列不同卷) 在 0.10-0.37. 取 0.30 是两者的分界, 再高会误伤低清参照.
+_MIN_CORRELATION = 0.3
 #: 候选必须显著领先次优, 否则视为同名商品之间的混淆, 宁可不用.
 _LEAD_RATIO = 0.7
 #: 距离差在此以内视为同一张图的不同版本.
@@ -73,6 +77,24 @@ def _histogram(image: Image.Image) -> list[int]:
     return image.convert("RGB").resize((64, 64), Image.LANCZOS).histogram()
 
 
+def _gray(image: Image.Image) -> list[int]:
+    return list(image.convert("L").resize((64, 64), Image.LANCZOS).getdata())
+
+
+def _correlation(a: list[int], b: list[int]) -> float:
+    """归一化互相关; 纯 Python 实现, 避免给插件引入额外依赖."""
+    n = min(len(a), len(b))
+    if n == 0:
+        return 0.0
+    ma = sum(a[:n]) / n
+    mb = sum(b[:n]) / n
+    num = sum((a[i] - ma) * (b[i] - mb) for i in range(n))
+    da = sum((a[i] - ma) ** 2 for i in range(n))
+    db = sum((b[i] - mb) ** 2 for i in range(n))
+    den = (da * db) ** 0.5
+    return num / den if den else 0.0
+
+
 def _histogram_distance(a: list[int], b: list[int]) -> float:
     """归一化后的 L1 距离; 只看色彩分布, 不受构图差异影响."""
     sa, sb = sum(a) or 1, sum(b) or 1
@@ -90,6 +112,34 @@ def _read_jan(image: Image.Image) -> str | None:
 def _actor_name(name: str) -> str:
     """去掉括号里的曾用名; 带着括号检索 amazon 会一个都搜不到."""
     return re.split(r"[（(]", name)[0].strip()
+
+
+def _search_terms_list(partial: MediaMetadata) -> list[str]:
+    """按成功率给出的检索词序列, 依次尝试直到命中.
+
+    amazon 的相关性排名对这几种写法反应完全不同, 没有哪一种能单独覆盖:
+    番号能定位到部分商品, 完整标题能定位到另一部分, 标题前缀又覆盖第三种.
+    实测 ABP-540 只用番号就命中, LULU-001 要完整标题, IPX-019 要前 8 字.
+    """
+    actor = _actor_name(partial.actors[0].name) if partial.actors else ""
+    title = (partial.title or "").strip()
+    if actor and title.startswith(actor):
+        title = title[len(actor) :].strip()
+    terms: list[str] = []
+    number = str(partial.number or "").strip()
+    if number:
+        terms.append(number)
+    if title:
+        terms.append(f"{actor} {title[:30]}".strip())
+        terms.append(f"{actor} {_title_fragment(title)}".strip())
+    # 去重保序, 空串剔除.
+    seen: set[str] = set()
+    out: list[str] = []
+    for term in terms:
+        if term and term not in seen:
+            seen.add(term)
+            out.append(term)
+    return out
 
 
 def _search_terms(partial: MediaMetadata) -> str | None:
@@ -188,21 +238,24 @@ class AmazonPosterProvider(FilmSourceProvider):
         reference_url = (partial.poster_urls or partial.thumb_urls or [None])[0]
         if reference_url is None:
             return None
-        reference = await self._histogram_of(reference_url)
+        reference = await self._signature_of(reference_url)
         if reference is None:
             return None
 
         keywords = await self._query_from_barcode(partial.thumb_urls)
         if keywords is None:
-            keywords = _search_terms(partial)
-        if keywords is None:
+            candidates_terms = _search_terms_list(partial)
+        else:
+            candidates_terms = [keywords]
+        if not candidates_terms:
             return None
 
         wanted = f"{' '.join(a.name for a in partial.actors)} {partial.title or ''}"
-        best = await self._best_candidate(keywords, reference, wanted)
-        if best is None:
-            return None
-        return MediaMetadata(number=query.number, poster_urls=[best])
+        for term in candidates_terms:
+            best = await self._best_candidate(term, reference, wanted)
+            if best is not None:
+                return MediaMetadata(number=query.number, poster_urls=[best])
+        return None
 
     async def _query_from_barcode(self, cover_urls: list[str]) -> str | None:
         """从包装图 (thumb) 读条码; 读得到就直接拿它当检索词.
@@ -219,9 +272,11 @@ class AmazonPosterProvider(FilmSourceProvider):
                 return jan
         return None
 
-    async def _histogram_of(self, url: str) -> list[int] | None:
+    async def _signature_of(self, url: str) -> tuple[list[int], list[int]] | None:
+        """一次下载同时取配色与灰度结构, 供两道闸门使用."""
         try:
-            return _histogram(Image.open(io.BytesIO(await self._http.get_bytes(url))))
+            image = Image.open(io.BytesIO(await self._http.get_bytes(url)))
+            return _histogram(image), _gray(image)
         except Exception:
             return None
 
@@ -272,15 +327,23 @@ class AmazonPosterProvider(FilmSourceProvider):
                 return html
         return ""
 
-    async def _best_candidate(self, keywords: str, reference: list[int], wanted: str) -> str | None:
+    async def _best_candidate(
+        self, keywords: str, reference: tuple[list[int], list[int]], wanted: str
+    ) -> str | None:
         """先按标题粗筛再比直方图; 必须低于阈值且显著领先次优."""
         found = await self._search(keywords)
         ranked = _rank_by_title(found, wanted)[:_TITLE_PREFILTER]
+        ref_hist, ref_gray = reference
         scored: list[tuple[float, str]] = []
         for url in ranked:
-            distance = await self._histogram_of(url)
-            if distance is not None:
-                scored.append((_histogram_distance(reference, distance), url))
+            signature = await self._signature_of(url)
+            if signature is None:
+                continue
+            cand_hist, cand_gray = signature
+            # 两道闸门都要过: 配色相近且构图对得上.
+            if _correlation(ref_gray, cand_gray) < _MIN_CORRELATION:
+                continue
+            scored.append((_histogram_distance(ref_hist, cand_hist), url))
         if not scored:
             return None
         scored.sort()
@@ -302,7 +365,7 @@ class Plugin(FilmSourcePlugin):
         return SourceDescriptor(
             id="monocon.amazon_poster",
             name="amazon_poster",
-            version="0.2.1",
+            version="0.4.0",
             capabilities=frozenset({SourceCapability.FILM_METADATA}),
             content_types=frozenset({"censored"}),
             metadata_fields=frozenset({"poster_urls"}),

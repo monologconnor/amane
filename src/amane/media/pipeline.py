@@ -228,7 +228,12 @@ async def materialize_images(
             pass
         elif (
             crop_enabled
-            and should_crop_poster(thumb_size, cand_size, skip_ratio=config.scraping.poster.crop_skip_ratio)
+            and should_crop_poster(
+                thumb_size,
+                cand_size,
+                skip_ratio=config.scraping.poster.crop_skip_ratio,
+                min_edge=config.scraping.poster.crop_min_edge,
+            )
             and thumb_local
         ):
             ratio = config.scraping.poster.crop_ratio

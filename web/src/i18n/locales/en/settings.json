@@ -94,6 +94,10 @@
             "first": "First by source order",
             "largest": "Largest resolution"
           }
+        },
+        "crop_min_edge": {
+          "label": "Crop minimum edge",
+          "description": "Portrait candidates shorter than this are still cropped from the cover. Tiny thumbnails gain detail; finished posters are left alone."
         }
       },
       "multi_trailer": {
