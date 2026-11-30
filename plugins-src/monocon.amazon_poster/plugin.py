@@ -117,22 +117,25 @@ def _actor_name(name: str) -> str:
 def _search_terms_list(partial: MediaMetadata) -> list[str]:
     """按成功率给出的检索词序列, 依次尝试直到命中.
 
-    amazon 的相关性排名对这几种写法反应完全不同, 没有哪一种能单独覆盖:
-    番号能定位到部分商品, 完整标题能定位到另一部分, 标题前缀又覆盖第三种.
-    实测 ABP-540 只用番号就命中, LULU-001 要完整标题, IPX-019 要前 8 字.
+    amazon 的相关性排名对这几种写法反应截然不同, 没有哪一种能单独覆盖. 实测:
+    ABP-540 只用番号就命中; LULU-001 与 STARS-156 要完整标题; IPX-019 要标题前 8 字.
+
+    两点必须注意:
+    - 标题不要截断. 日文标题的区分度常压在尾部, 截到 30 字会一个候选都搜不到.
+    - 演员名不要重复前置. DMM 的标题本身就以演员名结尾, 再前置一次会让 amazon 返回空.
     """
     actor = _actor_name(partial.actors[0].name) if partial.actors else ""
     title = (partial.title or "").strip()
-    if actor and title.startswith(actor):
-        title = title[len(actor) :].strip()
     terms: list[str] = []
     number = str(partial.number or "").strip()
+    if title:
+        terms.append(title)
+        if actor and actor not in title:
+            terms.append(f"{actor} {title}")
     if number:
         terms.append(number)
     if title:
-        terms.append(f"{actor} {title[:30]}".strip())
-        terms.append(f"{actor} {_title_fragment(title)}".strip())
-    # 去重保序, 空串剔除.
+        terms.append(title[:8])
     seen: set[str] = set()
     out: list[str] = []
     for term in terms:
@@ -227,7 +230,10 @@ class AmazonPosterProvider(FilmSourceProvider):
     def __init__(self, context: PluginContext) -> None:
         self._http = context.http_client
         self._web = context.web_client
-        self._cookies: dict[str, str] | None = None
+        # Amazon 的机器人检测靠会话 cookie: 每次只回传年龄门那两个, 服务端会当成新会话并
+        # 弹「请点击继续购物」的挑战页. 这里累积服务端下发的 Set-Cookie 再回传, 实测连续
+        # 请求稳定返回结果.
+        self._cookies: dict[str, str] = {}
 
     @override
     async def fetch(self, query: SearchQuery, options: FetchOptions | None = None) -> MediaMetadata | None:
@@ -281,17 +287,15 @@ class AmazonPosterProvider(FilmSourceProvider):
             return None
 
     async def _session_cookies(self) -> dict[str, str]:
-        """过一次年龄门拿到会话标识; 资格记在服务端, 只带 cookie 就够."""
-        if self._cookies is not None:
+        """过一次年龄门并累积会话 cookie; 后续请求都带上这份 jar."""
+        if self._cookies:
             return self._cookies
-        cookies: dict[str, str] = {}
         try:
             response = await self._web.request("GET", _AGE_GATE, headers={"User-Agent": _MOBILE_UA})
-            cookies = dict(response.cookies.items())
+            self._cookies.update(dict(response.cookies.items()))
         except Exception:
-            cookies = {}
-        self._cookies = cookies
-        return cookies
+            pass
+        return self._cookies
 
     async def _search(self, keywords: str) -> dict[str, tuple[str, str]]:
         """返回 asin -> (图片地址, 商品标题). 标题用于在下载图片前先粗筛."""
@@ -316,13 +320,14 @@ class AmazonPosterProvider(FilmSourceProvider):
             if delay:
                 await asyncio.sleep(delay)
             try:
-                html = await self._http.get_text(url, headers=headers, cookies=cookies)
+                response = await self._web.request("GET", url, headers=headers, cookies=cookies)
             except Exception as exc:
                 if not _worth_retry(exc):
                     return ""
                 continue
-            # amazon 会间歇性返回一个没有商品的页面 (200 但列表被过滤), 长度约为正常页的
-            # 一半. 没有商品卡片就当这次没成, 换一次会话再要.
+            # 把服务端下发的会话 cookie 收进 jar, 下一次请求带上; 这是不被判定为机器人的关键.
+            cookies.update(dict(response.cookies.items()))
+            html = response.text or ""
             if html and _ASIN.search(html):
                 return html
         return ""
@@ -365,7 +370,7 @@ class Plugin(FilmSourcePlugin):
         return SourceDescriptor(
             id="monocon.amazon_poster",
             name="amazon_poster",
-            version="0.4.0",
+            version="0.6.0",
             capabilities=frozenset({SourceCapability.FILM_METADATA}),
             content_types=frozenset({"censored"}),
             metadata_fields=frozenset({"poster_urls"}),
