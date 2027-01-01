@@ -9980,6 +9980,8 @@
                 "extrafanart"
               ],
               "crop_poster": true,
+              "blur_poster": true,
+              "uncensored_poster_mode": "blur_when_poor",
               "multi_trailer": false,
               "poster_ratio": 0.706,
               "poster_crop_skip_ratio": 0.9,
@@ -15630,6 +15632,15 @@
             "title": "Crop Poster",
             "default": true
           },
+          "blur_poster": {
+            "type": "boolean",
+            "title": "Blur Poster",
+            "default": true
+          },
+          "uncensored_poster_mode": {
+            "$ref": "#/components/schemas/UncensoredPosterMode",
+            "default": "blur_when_poor"
+          },
           "multi_trailer": {
             "type": "boolean",
             "title": "Multi Trailer",
@@ -17916,6 +17927,16 @@
         ],
         "title": "TurnUsageRow",
         "description": "回合收尾: 聚合用量归属当前助手消息, 同时标志本轮结束.\n\n正文不在此行重复: 适配器对每段正文都发 `TEXT_MESSAGE_CONTENT`, 故正文必然已由\n`TextDeltaRow` 落盘, 无须回退到整段文本."
+      },
+      "UncensoredPosterMode": {
+        "type": "string",
+        "enum": [
+          "always_blur",
+          "blur_when_poor",
+          "crop_when_poor"
+        ],
+        "title": "UncensoredPosterMode",
+        "description": "无码片的海报来源策略.\n\n无码厂牌的官方海报差异极大 (caribbeancom 400x545 / HEYZO 136x194), 且封面多为竖版夹页,\n裁切与合成各有取舍. 三档让用户按\"观感统一\"或\"尽量用原生\"来选."
       },
       "UpscaleResult": {
         "properties": {

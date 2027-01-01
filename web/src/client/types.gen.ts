@@ -4640,6 +4640,11 @@ export type ScrapingConfig = {
      */
     crop_poster?: boolean;
     /**
+     * Blur Poster
+     */
+    blur_poster?: boolean;
+    uncensored_poster_mode?: UncensoredPosterMode;
+    /**
      * Multi Trailer
      */
     multi_trailer?: boolean;
@@ -5887,6 +5892,16 @@ export type TurnUsageRow = {
     type: 'turn_usage';
     usage: TurnTokenUsage;
 };
+
+/**
+ * UncensoredPosterMode
+ *
+ * 无码片的海报来源策略.
+ *
+ * 无码厂牌的官方海报差异极大 (caribbeancom 400x545 / HEYZO 136x194), 且封面多为竖版夹页,
+ * 裁切与合成各有取舍. 三档让用户按"观感统一"或"尽量用原生"来选.
+ */
+export type UncensoredPosterMode = 'always_blur' | 'blur_when_poor' | 'crop_when_poor';
 
 /**
  * UpscaleResult

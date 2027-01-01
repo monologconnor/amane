@@ -9,7 +9,7 @@ import sqlalchemy.exc
 from PIL import Image
 
 from amane.config import HotSettings, ScrapingConfig, SrConfig
-from amane.enums import DownloadableResource
+from amane.enums import DownloadableResource, UncensoredPosterMode
 from amane.media import CropRotation, ResourceStore, manual_crop_image, materialize_images
 from amane.media import pipeline as pipeline_mod
 from amane.parsing import ContentType
@@ -62,12 +62,165 @@ class FakeClient:
 
 
 @pytest.mark.asyncio
+async def test_uncensored_low_res_poster_is_composited(resource_store: ResourceStore, tmp_path: Path):
+    """无码片官方海报太小时用封面合成: 136x194 放大后糊得没法看 (实测 HEYZO)."""
+    client = FakeClient({"https://s/jacket.jpg": (136, 194), "https://s/l.jpg": (1920, 1080)})
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    assert out.poster_urls and out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX)
+    assert "https://s/jacket.jpg" not in out.poster_urls
+
+
+@pytest.mark.asyncio
+async def test_uncensored_clear_poster_is_kept(resource_store: ResourceStore, tmp_path: Path):
+    """清晰的竖版海报保持原样: 400x545 放大或合成都不如用它本身."""
+    client = FakeClient({"https://s/jacket.jpg": (400, 545), "https://s/l.jpg": (1920, 1080)})
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    assert out.poster_urls == ["https://s/jacket.jpg"]
+
+
+@pytest.mark.parametrize(
+    ("label", "mode", "size", "expect_internal"),
+    [
+        # 一律合成: 哪怕官方海报清晰也换掉, 让片库外观统一.
+        ("一律合成-清晰候选", UncensoredPosterMode.ALWAYS_BLUR, (400, 545), True),
+        ("一律合成-低清候选", UncensoredPosterMode.ALWAYS_BLUR, (136, 194), True),
+        # 低清才合成: 清晰的原生海报保留.
+        ("低清才合成-清晰候选", UncensoredPosterMode.BLUR_WHEN_POOR, (400, 545), False),
+        ("低清才合成-低清候选", UncensoredPosterMode.BLUR_WHEN_POOR, (136, 194), True),
+        # 低清才裁切: 老行为, 不合成.
+        ("低清才裁切-清晰候选", UncensoredPosterMode.CROP_WHEN_POOR, (400, 545), False),
+        ("低清才裁切-低清候选", UncensoredPosterMode.CROP_WHEN_POOR, (136, 194), True),
+    ],
+)
+@pytest.mark.asyncio
+async def test_uncensored_poster_mode(
+    resource_store: ResourceStore, tmp_path: Path, label: str, mode, size, expect_internal: bool
+) -> None:
+    """无码片三档策略: 一律合成 / 低清才合成 / 低清才裁切."""
+    client = FakeClient({"https://s/jacket.jpg": size, "https://s/l.jpg": (1920, 1080)})
+    cfg = HotSettings(scraping=ScrapingConfig(uncensored_poster_mode=mode))
+    out = await materialize_images(
+        ["https://s/jacket.jpg"],
+        ["https://s/l.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        cfg,
+        tmp_path,
+        content_type=ContentType.UNCENSORED,
+    )
+
+    internal = bool(out.poster_urls) and out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX)
+    assert internal is expect_internal, label
+
+
+@pytest.mark.asyncio
+async def test_vr_poster_falls_back_to_first_still(resource_store: ResourceStore, tmp_path: Path):
+    """VR 官方海报只是缩略图时, 改用剧照首图 (实测 147x200 vs 588x800).
+
+    VR 封面是专用布局, 裁不出可用海报, 所以这条路径既不裁切也不合成.
+    """
+    client = FakeClient(
+        {
+            "https://s/ps.jpg": (147, 200),  # 官方海报: 缩略图
+            "https://s/pl.jpg": (1771, 1250),  # 封面
+            "https://s/jp-1.jpg": (588, 800),  # 剧照首图
+        }
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.CENSORED,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert out.poster_urls == ["https://s/jp-1.jpg"]
+    assert "https://s/pl.jpg" in client.downloaded  # thumb 仍会下载
+    assert not any(u.startswith(pipeline_mod.RESOURCE_URL_PREFIX) for u in out.poster_urls)
+
+
+@pytest.mark.asyncio
+async def test_vr_poster_kept_when_already_clear(resource_store: ResourceStore, tmp_path: Path):
+    """官方海报本身就够清晰时不换源."""
+    client = FakeClient(
+        {"https://s/ps.jpg": (612, 833), "https://s/pl.jpg": (1771, 1250), "https://s/jp-1.jpg": (588, 800)}
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.CENSORED,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert out.poster_urls == ["https://s/ps.jpg"]
+
+
+@pytest.mark.asyncio
+async def test_western_vr_keeps_official_poster(resource_store: ResourceStore, tmp_path: Path):
+    """「剧照首图即海报」只适用于日本 VR; 欧美 VR 仍用官方海报, 不走这条换源."""
+    client = FakeClient(
+        {
+            "https://s/ps.jpg": (147, 200),
+            "https://s/pl.jpg": (1771, 1250),
+            "https://s/jp-1.jpg": (588, 800),
+        }
+    )
+    out = await materialize_images(
+        ["https://s/ps.jpg"],
+        ["https://s/pl.jpg"],
+        [],
+        resource_store,
+        cast("WebClient", client),
+        HotSettings(),
+        tmp_path,
+        content_type=ContentType.WESTERN,
+        extrafanart_urls={"dmm": ["https://s/jp-1.jpg"]},
+        is_vr=True,
+    )
+
+    assert "https://s/jp-1.jpg" not in out.poster_urls
+
+
+@pytest.mark.asyncio
 async def test_poster_cropped_when_candidate_small(resource_store: ResourceStore, tmp_path: Path):
-    """poster 候选偏矮 → 从 thumb 按配置 poster_ratio 靠右裁, 不用候选长宽比."""
+    """横版 poster 候选偏矮 → 从 thumb 按配置 poster_ratio 靠右裁, 不用候选长宽比."""
     client = FakeClient(
         {
             "https://s/t.jpg": (800, 538),
-            "https://s/p.jpg": (300, 420),  # b/h=0.78 < 0.9 → 裁; 候选比 ≈0.714 ≠ 配置 0.7
+            # 横版 (600/420≈1.43) 且高度 420/538=0.78 < 0.9 → 裁.
+            "https://s/p.jpg": (600, 420),
         }
     )
     cfg = HotSettings()  # sr.enabled 默认 False; poster_ratio 默认 0.7
@@ -248,7 +401,10 @@ async def test_poster_crop_gated_by_content_type(
     expect_crop: bool,
     desc: str,
 ):
-    """只对允许的类型裁切; 不允许时也不为裁切临时下载 thumb."""
+    """裁切只对允许的类型启用; 其余类型不裁切.
+
+    欧美没有竖版海报, 改由模糊合成 (``blur_poster``) 生成, 因此同样会下载 thumb.
+    """
     cfg = HotSettings(scraping=ScrapingConfig(download_resources=[DownloadableResource.poster]))
     client = FakeClient({"https://s/t.jpg": (800, 538)})
     out = await materialize_images(
@@ -265,6 +421,10 @@ async def test_poster_crop_gated_by_content_type(
         assert len(out.poster_urls) == 1, desc
         assert out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX), desc
         assert "https://s/t.jpg" in client.downloaded, desc
+    elif content_type is ContentType.WESTERN:
+        # 欧美没有竖版海报: 改由模糊合成产出, 不再空手.
+        assert len(out.poster_urls) == 1, desc
+        assert out.poster_urls[0].startswith(pipeline_mod.RESOURCE_URL_PREFIX), desc
     else:
         assert out.poster_urls == [], desc
         assert "https://s/t.jpg" not in client.downloaded, desc
@@ -484,9 +644,9 @@ async def test_short_poster_cached_after_upscale_still_crops(
 ):
     """候选已被超分并缓存时仍按超分前的尺寸判矮: 盘上放大版会让它冒充够高而漏裁.
 
-    首轮没有封面, 候选 400x600 走到「不裁」分支被超分成 800x1200 并缓存. 次轮来了一张
-    1300x900 的封面 (最长边 ≥ 1200, 不超分): 判据若量盘上那份, 1200/900 ≈ 1.33 判成够高,
-    而来源比例 600/900 ≈ 0.67 本该裁切.
+    首轮没有封面, 横版候选 800x600 被超分成 1600x1200 并缓存. 次轮来了一张 1300x900 的
+    封面 (最长边 ≥ 1200, 不超分): 判据若量盘上那份, 1200/900 ≈ 1.33 判成够高,
+    而来源高度比 600/900 ≈ 0.67 本该裁切.
     """
     from amane.sr.run import SrResult
 
@@ -497,7 +657,7 @@ async def test_short_poster_cached_after_upscale_still_crops(
 
     monkeypatch.setattr(pipeline_mod, "run_SR", fake_run_sr)
 
-    client = FakeClient({"https://s/t.jpg": (1300, 900), "https://s/p.jpg": (400, 600)})
+    client = FakeClient({"https://s/t.jpg": (1300, 900), "https://s/p.jpg": (800, 600)})
     cfg = HotSettings(
         sr=SrConfig(enabled=True),
         scraping=ScrapingConfig(field_priority={}, poster_crop_skip_ratio=0.9),
@@ -516,8 +676,8 @@ async def test_short_poster_cached_after_upscale_still_crops(
     )
     poster = await resource_store.get_by_url("https://s/p.jpg")
     assert poster is not None and poster.meta is not None
-    assert poster.meta["sr"]["scale"] == 2  # 判裁切按它除回 400x600
-    assert Image.open(resource_store.full_path(poster)).size == (800, 1200)
+    assert poster.meta["sr"]["scale"] == 2  # 判裁切按它除回 800x600
+    assert Image.open(resource_store.full_path(poster)).size == (1600, 1200)
 
     # 次轮封面到位, 候选命中缓存: 判据须用来源比例而不是盘上放大版.
     out = await materialize_images(

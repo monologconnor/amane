@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Literal
 
 import structlog
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from ..enums import WatermarkCorner, WatermarkKind
 from ..parsing import ContentType, FileInfo, Mosaic, shows_uncensored
@@ -16,6 +16,14 @@ logger = structlog.get_logger()
 # 自动裁切假定封面是横版夹页: 右侧 height × poster_ratio 为竖版海报. 仅传统 JAV 类型符合;
 # 欧美与 FC2 的来源只给横版场景图, 国产 / 动漫 / 素人的封面不保证是夹页.
 _AUTO_CROP_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.CENSORED, ContentType.UNCENSORED})
+# 用横版图合成海报的类型: 欧美只有横版场景图; 无码片的官方海报常常很小 (HEYZO 实测 136x194),
+# 与其把它放大或裁一条, 不如用清晰封面合成一张.
+_AUTO_BLUR_CONTENT_TYPES: frozenset[ContentType] = frozenset({ContentType.WESTERN, ContentType.UNCENSORED})
+
+#: 背景模糊半径 (相对画布短边的比例, 渲染时换算成像素).
+_DEFAULT_BLUR_RADIUS_RATIO = 0.04
+#: 合成海报的固定高度: 由我们生成, 统一尺寸让片库外观整齐.
+_DEFAULT_BLUR_HEIGHT = 800
 
 # 与自动右侧比 `0.7000` 共存于 op=crop.
 CROP_BOX_ARGS_PREFIX = "box:"
@@ -110,22 +118,72 @@ def should_crop_poster(
 ) -> bool:
     """只依据尺寸与阈值判定. 无 thumb 尺寸则 False. 无 poster 候选则 True.
 
-    候选已足够高 (b/h ≥ skip_ratio) 则不裁剪: 裁剪有错位风险.
+    候选本身已是竖版 (宽/高 ≤ 0.8) 就当作原生海报, 不裁剪 —— 它是设计好的海报, 从封面裁一条
+    只会切掉构图与文字. 高比阈值只用于判断"候选是不是被缩小过的横版图": 候选够高 (b/h ≥
+    skip_ratio) 时不裁, 裁剪有错位风险.
     """
     if thumb_size is None:
         return False
     if candidate_size is None:
         return True
-    h = thumb_size[1]
-    b = candidate_size[1]
-    if h <= 0 or b <= 0:
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
         return False
-    return (b / h) < skip_ratio
+    # 原生竖版海报: 裁它反而更差 (实测 DMM 的 ps 是 612x833 的成品海报, 从 1771x1250 的封面
+    # 右侧裁出来会把左侧标题切掉一半).
+    if (width / height) <= 0.8:
+        return False
+    h = thumb_size[1]
+    if h <= 0:
+        return False
+    return (height / h) < skip_ratio
 
 
-def allows_poster_crop(content_type: ContentType) -> bool:
-    """自动裁切只对封面为横版夹页的类型启用."""
-    return content_type in _AUTO_CROP_CONTENT_TYPES
+def allows_poster_crop(content_type: ContentType, *, is_vr: bool = False) -> bool:
+    """自动裁切只对封面为横版夹页的类型启用. VR 封面是专用布局, 裁切得不到可用海报."""
+    return content_type in _AUTO_CROP_CONTENT_TYPES and not is_vr
+
+
+#: VR 官方海报常见尺寸上限: 实测 DMM 的 VR 条目只给 147x200 的缩略图, 剧照首图才是成品海报.
+_VR_POSTER_MIN_EDGE = 400
+
+
+def vr_poster_too_small(candidate_size: tuple[int, int] | None) -> bool:
+    """VR 的官方海报够不够清晰; 没有候选取而代之的是剧照首图."""
+    if candidate_size is None:
+        return True
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
+        return True
+    return max(width, height) < _VR_POSTER_MIN_EDGE
+
+
+def allows_blur_poster(content_type: ContentType) -> bool:
+    """没有竖版海报的类型: 用横版图合成海报, 不裁切."""
+    return content_type in _AUTO_BLUR_CONTENT_TYPES
+
+
+#: 官方海报的最长边低于此值就认为不够清晰, 改用封面合成.
+_BLUR_MIN_EDGE = 400
+
+
+def should_blur_poster(
+    candidate_size: tuple[int, int] | None, *, vertical_max_ratio: float = 0.8, min_edge: int = _BLUR_MIN_EDGE
+) -> bool:
+    """按候选的形态与清晰度决定要不要合成.
+
+    低清候选直接合成: 几百像素的竖版图放大后糊得没法看 (实测 HEYZO 只给 136x194).
+    清晰的竖版候选则沿用 —— 合成会把完整横版画面缩进竖版, 不如原生海报.
+    横版候选说明它本来不是海报, 合成才是正解.
+    """
+    if candidate_size is None:
+        return True
+    width, height = candidate_size
+    if width <= 0 or height <= 0:
+        return True
+    if max(width, height) < min_edge:
+        return True
+    return (width / height) > vertical_max_ratio
 
 
 def needs_upscale(
@@ -169,6 +227,59 @@ def crop_poster(
         return True
     except Exception as e:
         logger.warning("poster crop failed", path=str(thumb_path), error=str(e))
+        return False
+
+
+def blur_poster(
+    thumb_path: Path,
+    poster_path: Path,
+    *,
+    poster_ratio: float = 0.7,
+    jpeg_quality: int = 95,
+    blur_radius_ratio: float = _DEFAULT_BLUR_RADIUS_RATIO,
+    poster_height: int = _DEFAULT_BLUR_HEIGHT,
+) -> bool:
+    """横版图 → 竖版海报: 等比放大模糊作底, 中间叠等比缩放的整张图.
+
+    裁切会把多演员的画面切掉一部分 (只留一个人), 这里保留完整画面: 背景填满画布并模糊,
+    前景等比缩放后居中, 上下留出的模糊区不丢信息.
+
+    输出尺寸固定为 ``poster_height × poster_height * poster_ratio`` —— 合成海报是我们生成的,
+    统一高度能让片库看起来整齐; 源图多小就放大到该高度, 大到该高度就缩下来.
+    """
+    try:
+        with Image.open(thumb_path) as img:
+            img = img.convert("RGB")
+            w, h = img.size
+            if w <= 0 or h <= 0 or poster_height <= 0:
+                return False
+            target_h = poster_height
+            target_w = int(target_h * poster_ratio)
+            if target_w <= 0:
+                return False
+            # 背景: cover 填满画布 (居中裁剪), 再按画布短边比例模糊.
+            scale = max(target_w / w, target_h / h)
+            bg_w, bg_h = int(w * scale), int(h * scale)
+            background = img.resize((bg_w, bg_h), Image.Resampling.LANCZOS)
+            left = (bg_w - target_w) // 2
+            top = (bg_h - target_h) // 2
+            background = background.crop((left, top, left + target_w, top + target_h))
+            radius = max(1, int(min(target_w, target_h) * blur_radius_ratio))
+            background = background.filter(ImageFilter.GaussianBlur(radius))
+            # 前景: 先按画布宽度铺满; 竖版源会超出画布高度, 那就改为按高度铺满、水平居中.
+            fg_h = int(h * target_w / w)
+            if fg_h <= target_h:
+                foreground = img.resize((target_w, fg_h), Image.Resampling.LANCZOS)
+                background.paste(foreground, (0, (target_h - fg_h) // 2))
+            else:
+                fg_w = int(w * target_h / h)
+                foreground = img.resize((fg_w, target_h), Image.Resampling.LANCZOS)
+                background.paste(foreground, ((target_w - fg_w) // 2, 0))
+            poster_path.parent.mkdir(parents=True, exist_ok=True)
+            _save_jpeg(background, poster_path, jpeg_quality)
+            return True
+    except Exception as e:
+        logger.warning("poster blur failed", path=str(thumb_path), error=str(e))
         return False
 
 

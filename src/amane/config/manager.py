@@ -34,6 +34,7 @@ from ..enums import (
     MetadataField,
     SiteName,
     TrailerMode,
+    UncensoredPosterMode,
     WatermarkCorner,
     WatermarkKind,
 )
@@ -407,7 +408,13 @@ class ScrapingConfig(BaseModel):
         description="刮削时自动下载到 Resource 目录的资源类型",
     )
     crop_poster: bool = True
-    """仅有码与无码从封面自动裁切生成海报."""
+    """从封面自动裁切生成海报."""
+
+    blur_poster: bool = True
+    """欧美与无码片用模糊底 + 居中叠图合成海报, 不裁切."""
+
+    uncensored_poster_mode: UncensoredPosterMode = UncensoredPosterMode.BLUR_WHEN_POOR
+    """无码片海报策略: 一律合成 / 低清才合成 / 低清才裁切."""
 
     multi_trailer: bool = False
     """多预告片: 启用后所有候选都落盘到 ``trailers/`` 子目录, 而不是只留一个 ``trailer.mp4``."""

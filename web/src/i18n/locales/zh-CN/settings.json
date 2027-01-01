@@ -59,6 +59,19 @@
         "label": "裁切海报",
         "description": "从封面自动裁切生成海报, 仅有码与无码生效"
       },
+      "blur_poster": {
+        "label": "模糊合成海报",
+        "description": "欧美与无码片用模糊底 + 完整封面合成竖版海报, 不裁切; 无码片是否合成由下方策略决定"
+      },
+      "uncensored_poster_mode": {
+        "label": "无码片海报策略",
+        "description": "无码片官方海报低清或缺失时怎么处理",
+        "options": {
+          "always_blur": "一律模糊合成",
+          "blur_when_poor": "低清时才合成 (保留清晰原生海报)",
+          "crop_when_poor": "低清时才从封面裁切"
+        }
+      },
       "poster_crop_skip_ratio": {
         "label": "海报裁切跳过阈值比例",
         "description": "已有海报与封面高度之比超过此值则不裁切"

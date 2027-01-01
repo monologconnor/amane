@@ -59,6 +59,19 @@
         "label": "Crop Poster",
         "description": "Auto-crop a poster from the cover image, censored and uncensored only"
       },
+      "blur_poster": {
+        "label": "Blur-composite posters",
+        "description": "For Western and uncensored titles, composite a vertical poster from a blurred background and the full centered cover; uncensored behavior follows the mode below"
+      },
+      "uncensored_poster_mode": {
+        "label": "Uncensored poster mode",
+        "description": "What to do when the official uncensored poster is low-resolution or missing",
+        "options": {
+          "always_blur": "Always composite",
+          "blur_when_poor": "Composite only when poor (keep clear official posters)",
+          "crop_when_poor": "Crop only when poor"
+        }
+      },
       "poster_crop_skip_ratio": {
         "label": "Poster crop skip threshold",
         "description": "Skip cropping when the existing poster's height exceeds this fraction of the cover height"
