@@ -42,8 +42,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY alembic.ini ./
 COPY --from=web-builder /app/web/dist ./web/dist
-# fork 专属资产: 来源插件源码与自训练超分模型, 启动时由 entrypoint 补进 /data.
-COPY plugins-src ./plugins-src
+# fork 专属资产: 自训练超分模型, 启动时由 entrypoint 补进 /data.
+# 自研来源插件不在镜像内, 统一从 amane-plugins 的 Release 手动安装.
 COPY fork-assets ./fork-assets
 RUN chmod 0755 ./fork-assets/docker-entrypoint.sh
 
