@@ -42,6 +42,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY alembic.ini ./
 COPY --from=web-builder /app/web/dist ./web/dist
+# fork 专属资产: 来源插件源码与自训练超分模型, 启动时由 entrypoint 补进 /data.
+COPY plugins-src ./plugins-src
+COPY fork-assets ./fork-assets
+RUN chmod 0755 ./fork-assets/docker-entrypoint.sh
 
 EXPOSE 8000
 VOLUME ["/data", "/media"]
@@ -52,4 +56,5 @@ ENV AMANE_LOG_DIR=/data/logs
 ENV PATH="/app/.venv/bin:$PATH"
 ENV UV_NO_SYNC=1
 
+ENTRYPOINT ["/app/fork-assets/docker-entrypoint.sh"]
 CMD ["python", "-m", "amane.server"]
