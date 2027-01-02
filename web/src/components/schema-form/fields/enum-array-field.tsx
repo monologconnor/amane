@@ -29,26 +29,33 @@ export function EnumArrayField({
     <form.Field name={name}>
       {(field: AnyFieldApi) => {
         const selected = (field.state.value as (string | number)[]) ?? [];
-        const selectedSet = new Set(selected);
+        // 已禁用插件已从 schema enum 中剔除, 但历史配置里可能仍有它. 渲染时隐藏,
+        // 回写时追加在可见项之后保留, 重新启用插件后原值会重新出现.
+        const visibleSelected = selected.filter((item) => enumValues.includes(item));
+        const hiddenSelected = selected.filter((item) => !enumValues.includes(item));
+        const visibleSelectedSet = new Set(visibleSelected);
+        const commitVisible = (nextVisible: (string | number)[]) => {
+          field.handleChange([...nextVisible, ...hiddenSelected]);
+        };
 
         const control = ordered ? (
           // x-ordered mode: DraggableChips for selected items + add buttons for unselected
           <Stack gap={6}>
             <DraggableChips
-              items={selected}
+              items={visibleSelected}
               getKey={(item) => String(item)}
               getLabel={(item) => {
                 const idx = enumValues.indexOf(item);
                 return getOptionLabel(item, idx, itemSchema);
               }}
-              onChange={(newItems) => field.handleChange(newItems)}
-              onDelete={(item) => field.handleChange(selected.filter((v) => v !== item))}
-              onMove={narrow ? (newItems) => field.handleChange(newItems) : undefined}
+              onChange={commitVisible}
+              onDelete={(item) => commitVisible(visibleSelected.filter((v) => v !== item))}
+              onMove={narrow ? commitVisible : undefined}
             />
-            {enumValues.some((v) => !selectedSet.has(v)) && (
+            {enumValues.some((v) => !visibleSelectedSet.has(v)) && (
               <Group gap={6} wrap="wrap">
                 {enumValues
-                  .filter((v) => !selectedSet.has(v))
+                  .filter((v) => !visibleSelectedSet.has(v))
                   .map((opt) => {
                     const idx = enumValues.indexOf(opt);
                     return (
@@ -60,7 +67,7 @@ export function EnumArrayField({
                         color="gray"
                         leftSection={<IconPlus size={12} />}
                         style={{ borderStyle: "dashed" }}
-                        onClick={() => field.handleChange([...selected, opt])}
+                        onClick={() => commitVisible([...visibleSelected, opt])}
                       >
                         {getOptionLabel(opt, idx, itemSchema)}
                       </Button>
@@ -73,7 +80,7 @@ export function EnumArrayField({
           // Default mode: checkbox list
           <Group gap="sm" wrap="wrap">
             {enumValues.map((opt, i) => {
-              const isChecked = selectedSet.has(opt);
+              const isChecked = visibleSelectedSet.has(opt);
               return (
                 <Checkbox
                   key={opt}
@@ -81,10 +88,10 @@ export function EnumArrayField({
                   checked={isChecked}
                   onChange={(e) => {
                     const checked = e.currentTarget.checked;
-                    const next = new Set(selectedSet);
+                    const next = new Set(visibleSelectedSet);
                     if (checked) next.add(opt);
                     else next.delete(opt);
-                    field.handleChange(Array.from(next));
+                    commitVisible(Array.from(next));
                   }}
                 />
               );

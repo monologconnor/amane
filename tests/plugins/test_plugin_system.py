@@ -416,6 +416,27 @@ def test_plugin_manager_augments_route_schema() -> None:
     assert plugins.get("x-hidden") is True
 
 
+def test_plugin_manager_hides_disabled_plugins_from_route_schema() -> None:
+    manager = plugin_manager()
+    schema = manager.augment_config_schema(HotSettings.model_json_schema(), disabled_plugins=frozenset({"acme.fake"}))
+    defs = schema.get("$defs")
+    assert isinstance(defs, dict)
+    scraping = defs.get("ScrapingConfig")
+    assert isinstance(scraping, dict)
+    properties = scraping.get("properties")
+    assert isinstance(properties, dict)
+    for field_name in ("content_routes", "field_priority", "field_blacklist"):
+        field = properties.get(field_name)
+        assert isinstance(field, dict)
+        additional = field.get("additionalProperties")
+        assert isinstance(additional, dict)
+        items = additional.get("items")
+        assert isinstance(items, dict)
+        enum = items.get("enum")
+        assert isinstance(enum, list)
+        assert "acme.fake" not in enum
+
+
 @pytest.mark.asyncio
 async def test_factory_builds_and_caches_plugin_provider(tmp_path: Path) -> None:
     manager = plugin_manager()

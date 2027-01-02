@@ -21,6 +21,35 @@
   "playbackOrder": "Playback source order",
   "routeHint": "After installing a scrape plugin, add it in Type Routes before it is used",
   "routeLink": "Open movie scraping settings",
+  "overview": "Overview",
+  "settingsTab": "Settings",
+  "noConfig": "This plugin has no configurable options",
+  "noMatches": "No plugins match the current filters",
+  "id": "Plugin ID",
+  "applicableTypes": "Applicable content types",
+  "capabilitiesLabel": "Capabilities",
+  "urlsLabel": "Sites",
+  "enabledState": "Enabled",
+  "disabledState": "Disabled",
+  "scope": {
+    "film": "Video scraping",
+    "playback": "Playback"
+  },
+  "filters": {
+    "all": "All",
+    "enabled": "Enabled",
+    "disabled": "Disabled"
+  },
+  "contentTypes": {
+    "censored": "Censored",
+    "uncensored": "Uncensored",
+    "western": "Western",
+    "amateur": "Amateur",
+    "fc2": "FC2",
+    "hentai": "Hentai",
+    "chinese": "Chinese",
+    "all": "All"
+  },
   "capabilities": {
     "film_metadata": "Film metadata",
     "playback": "Playback",

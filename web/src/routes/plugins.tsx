@@ -7,6 +7,7 @@ import {
   Group,
   Loader,
   Paper,
+  SegmentedControl,
   SimpleGrid,
   Stack,
   Text,
@@ -16,7 +17,7 @@ import { IconAlertCircle, IconUpload } from "@tabler/icons-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { PluginResponse } from "@/client/types.gen";
+import type { ContentType, PluginResponse } from "@/client/types.gen";
 import { HintedActionIcon } from "@/components/common/hinted-action-icon";
 import { PathPicker } from "@/components/path-picker";
 import { PluginCard } from "@/components/plugins/plugin-card";
@@ -36,11 +37,74 @@ const PLUGIN_GRID_COLS = { base: 1, xs: 2, md: 3, lg: 4 } as const;
 /** 插件页信息量小于片库类页面, 宽屏下限制内容宽度并居中. */
 const PAGE_MAX_WIDTH = 1120;
 
+const CONTENT_TYPE_ORDER: ContentType[] = [
+  "censored",
+  "uncensored",
+  "western",
+  "amateur",
+  "fc2",
+  "hentai",
+  "chinese",
+];
+
+type Scope = "film" | "playback";
+type ContentFilter = "all" | ContentType;
+type StatusFilter = "all" | "enabled" | "disabled";
+
+function hasCapability(plugin: PluginResponse, capability: string): boolean {
+  return (plugin.descriptor.capabilities ?? []).includes(capability);
+}
+
+function isPluginEnabled(plugin: PluginResponse): boolean {
+  return plugin.config.enabled ?? true;
+}
+
+function declaresContentType(plugin: PluginResponse, type: ContentType): boolean {
+  return (plugin.descriptor.content_types ?? []).includes(type);
+}
+
 function PluginsPage() {
   const { t } = useTranslation("plugins");
   const query = usePlugins();
   const plugins = query.data?.items ?? [];
   const failures = query.data?.failures ?? [];
+  const [scope, setScope] = useState<Scope>("film");
+  const [contentType, setContentType] = useState<ContentFilter>("all");
+  const [status, setStatus] = useState<StatusFilter>("enabled");
+
+  const filmPlugins = plugins.filter((plugin) => hasCapability(plugin, "film_metadata"));
+  const playbackPlugins = plugins.filter((plugin) => hasCapability(plugin, "playback"));
+  const scopePlugins = scope === "film" ? filmPlugins : playbackPlugins;
+  const matchesStatus = (plugin: PluginResponse) =>
+    status === "all" || (status === "enabled" ? isPluginEnabled(plugin) : !isPluginEnabled(plugin));
+  const contentTypeFiltered =
+    scope === "film" && contentType !== "all"
+      ? scopePlugins.filter((plugin) => declaresContentType(plugin, contentType))
+      : scopePlugins;
+  const visiblePlugins = contentTypeFiltered.filter(matchesStatus);
+  const enabledCount = contentTypeFiltered.filter(isPluginEnabled).length;
+  const disabledCount = contentTypeFiltered.length - enabledCount;
+  const filmStatusFiltered = filmPlugins.filter(matchesStatus);
+  const countForContentType = (type: ContentFilter) =>
+    type === "all"
+      ? filmStatusFiltered.length
+      : filmStatusFiltered.filter((plugin) => declaresContentType(plugin, type)).length;
+
+  const scopeControlData = [
+    {
+      value: "film",
+      label: `${t("scope.film")} ${filmPlugins.filter(isPluginEnabled).length}/${filmPlugins.length}`,
+    },
+    {
+      value: "playback",
+      label: `${t("scope.playback")} ${playbackPlugins.filter(isPluginEnabled).length}/${playbackPlugins.length}`,
+    },
+  ];
+  const statusControlData = [
+    { value: "enabled", label: `${t("filters.enabled")} ${enabledCount}` },
+    { value: "disabled", label: `${t("filters.disabled")} ${disabledCount}` },
+    { value: "all", label: `${t("filters.all")} ${contentTypeFiltered.length}` },
+  ];
 
   return (
     <Stack gap="md" maw={PAGE_MAX_WIDTH} mx="auto" w="100%">
@@ -58,7 +122,55 @@ function PluginsPage() {
 
       <PluginCatalogActions />
 
-      <PlaybackOrderSection plugins={plugins} />
+      {failures.map((failure) => (
+        <Alert
+          key={`${failure.name}:${failure.value}`}
+          icon={<IconAlertCircle size={18} />}
+          color="red"
+          variant="light"
+        >
+          <Text size="sm" fw={600}>
+            {failure.name}
+          </Text>
+          <Text size="sm">{failure.error}</Text>
+        </Alert>
+      ))}
+
+      <Paper withBorder p="sm" radius="md">
+        <Stack gap="sm">
+          <Group justify="space-between" align="center" gap="sm" wrap="wrap">
+            <SegmentedControl
+              size="xs"
+              value={scope}
+              onChange={(value) => setScope(value as Scope)}
+              data={scopeControlData}
+            />
+            <SegmentedControl
+              size="xs"
+              value={status}
+              onChange={(value) => setStatus(value as StatusFilter)}
+              data={statusControlData}
+            />
+          </Group>
+          {scope === "film" ? (
+            <Group gap={6} wrap="wrap">
+              {(["all", ...CONTENT_TYPE_ORDER] as ContentFilter[]).map((type) => (
+                <Button
+                  key={type}
+                  size="xs"
+                  radius="xl"
+                  variant={contentType === type ? "filled" : "default"}
+                  aria-pressed={contentType === type}
+                  onClick={() => setContentType(type)}
+                >
+                  {type === "all" ? t("filters.all") : t(`contentTypes.${type}`)} ·{" "}
+                  {countForContentType(type)}
+                </Button>
+              ))}
+            </Group>
+          ) : null}
+        </Stack>
+      </Paper>
 
       {query.isLoading ? (
         <Center py="xl">
@@ -70,23 +182,22 @@ function PluginsPage() {
           {t("loadError")}
         </Alert>
       ) : null}
-      {failures.map((failure) => (
-        <Alert key={`${failure.name}:${failure.value}`} color="red" variant="light">
-          <Text size="sm" fw={600}>
-            {failure.name}
-          </Text>
-          <Text size="sm">{failure.error}</Text>
-        </Alert>
-      ))}
       {!query.isLoading && !query.error && plugins.length === 0 ? (
         <Text c="dimmed">{t("empty")}</Text>
       ) : null}
       {!query.isLoading && !query.error && plugins.length > 0 ? (
-        <SimpleGrid cols={PLUGIN_GRID_COLS} spacing="md">
-          {plugins.map((plugin) => (
-            <PluginCard key={plugin.descriptor.id} plugin={plugin} />
-          ))}
-        </SimpleGrid>
+        <>
+          {visiblePlugins.length === 0 ? (
+            <Text c="dimmed">{t("noMatches")}</Text>
+          ) : (
+            <SimpleGrid cols={PLUGIN_GRID_COLS} spacing="md">
+              {visiblePlugins.map((plugin) => (
+                <PluginCard key={plugin.descriptor.id} plugin={plugin} />
+              ))}
+            </SimpleGrid>
+          )}
+          {scope === "playback" ? <PlaybackOrderSection plugins={playbackPlugins} /> : null}
+        </>
       ) : null}
     </Stack>
   );

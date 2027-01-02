@@ -42,5 +42,6 @@ async def update_config(req: dict[str, Any], config: ConfigDep, runtime: Runtime
 
 
 @router.get("/schema")
-async def get_config_schema(plugin_manager: PluginManagerDep) -> dict:
-    return plugin_manager.augment_config_schema(HotSettings.model_json_schema())
+async def get_config_schema(plugin_manager: PluginManagerDep, config: ConfigDep) -> dict:
+    disabled = frozenset(plugin_id for plugin_id, plugin in config.hot.plugins.items() if not plugin.enabled)
+    return plugin_manager.augment_config_schema(HotSettings.model_json_schema(), disabled_plugins=disabled)

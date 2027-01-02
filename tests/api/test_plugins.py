@@ -55,7 +55,14 @@ class TestPluginsApi:
         disabled = await client.patch("plugins/acme.fake", json={"enabled": False})
         assert disabled.status_code == 200
         assert disabled.json()["config"]["enabled"] is False
-        assert (await client.get("plugins")).json()["items"][0]["config"]["enabled"] is False
+        listed = (await client.get("plugins")).json()
+        assert listed["items"][0]["config"]["enabled"] is False
+        # 禁用插件仍保留在配置里, 但不再出现在设置页的来源候选中.
+        schema = (await client.get("config/schema")).json()
+        properties = schema["$defs"]["ScrapingConfig"]["properties"]
+        for field_name in ("content_routes", "field_priority", "field_blacklist"):
+            enum = properties[field_name]["additionalProperties"]["items"]["enum"]
+            assert "acme.fake" not in enum
 
         config_resp = await client.patch(
             "config", json={"scraping": {"content_routes": {"fc2": ["acme.gone", "javdb"]}}}

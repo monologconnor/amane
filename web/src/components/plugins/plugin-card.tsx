@@ -1,17 +1,16 @@
-import { Badge, Card, Group, Stack, Switch, Text } from "@mantine/core";
+import { Badge, Button, Card, Group, Stack, Switch, Text } from "@mantine/core";
 import { IconSettings, IconTrash } from "@tabler/icons-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PluginResponse } from "@/client/types.gen";
-import { HintedActionIcon } from "@/components/common/hinted-action-icon";
-import { PluginSettingsDialog } from "@/components/plugins/plugin-settings-dialog";
-import { hasConfigurableFields, resolvePluginSchema } from "@/components/plugins/plugin-schema";
+import { PluginDetailsDialog } from "@/components/plugins/plugin-details-dialog";
+import { resolvePluginSchema } from "@/components/plugins/plugin-schema";
 import { useUninstallPlugin, useUpdatePlugin } from "@/hooks/use-plugins";
 import { confirm } from "@/lib/confirm";
 
 /**
- * 一个插件一张卡片, 能力以标签铺开. 只有声明了可渲染字段的插件才出现设置入口 —
- * 空配置弹窗没有可操作内容.
+ * 一个插件一张卡片. 适用类型与能力都以标签铺开; 设置入口常驻,
+ * 没有配置项的插件也可以在详情里看到空状态说明.
  */
 export function PluginCard({ plugin }: { plugin: PluginResponse }) {
   const { t } = useTranslation(["plugins", "common"]);
@@ -22,7 +21,8 @@ export function PluginCard({ plugin }: { plugin: PluginResponse }) {
   const config = plugin.config.config ?? {};
   const enabled = plugin.config.enabled ?? true;
   const pending = mutation.isPending || uninstall.isPending;
-  const configurable = hasConfigurableFields(schema);
+  const contentTypes = plugin.descriptor.content_types ?? [];
+  const capabilities = plugin.descriptor.capabilities ?? [];
 
   const update = (
     nextConfig: Record<string, unknown>,
@@ -51,7 +51,7 @@ export function PluginCard({ plugin }: { plugin: PluginResponse }) {
   };
 
   return (
-    <Card withBorder radius="md" padding="md">
+    <Card withBorder radius="md" padding="md" style={{ opacity: enabled ? 1 : 0.65 }}>
       <Stack gap="xs" h="100%">
         <Group justify="space-between" align="flex-start" gap="xs" wrap="nowrap">
           <Stack gap={2} style={{ minWidth: 0 }}>
@@ -77,43 +77,49 @@ export function PluginCard({ plugin }: { plugin: PluginResponse }) {
         </Group>
 
         <Group gap={4}>
-          {(plugin.descriptor.capabilities ?? []).map((capability) => (
-            <Badge key={capability} size="sm" variant="light" color="blue">
+          {contentTypes.map((type) => (
+            <Badge key={`type-${type}`} size="sm" variant="light" color="grape">
+              {t(`contentTypes.${type}`, { defaultValue: type })}
+            </Badge>
+          ))}
+          {capabilities.map((capability) => (
+            <Badge key={`capability-${capability}`} size="sm" variant="light" color="blue">
               {t(`capabilities.${capability}`, { defaultValue: capability })}
             </Badge>
           ))}
         </Group>
 
-        <Group gap={4} justify="flex-end" mt="auto">
-          {configurable ? (
-            <HintedActionIcon
-              variant="subtle"
-              size="sm"
-              onClick={() => setSettingsOpen(true)}
-              label={t("settings")}
-            >
-              <IconSettings size={16} />
-            </HintedActionIcon>
-          ) : null}
-          <HintedActionIcon
+        <Group gap="xs" justify="flex-end" mt="auto">
+          <Button
             variant="subtle"
-            color="red"
-            size="sm"
-            onClick={() => void handleUninstall()}
-            label={t("uninstall")}
+            size="xs"
+            leftSection={<IconSettings size={14} />}
+            onClick={() => setSettingsOpen(true)}
             disabled={pending}
           >
-            <IconTrash size={16} />
-          </HintedActionIcon>
+            {t("settings")}
+          </Button>
+          <Button
+            variant="subtle"
+            color="red"
+            size="xs"
+            leftSection={<IconTrash size={14} />}
+            onClick={() => void handleUninstall()}
+            disabled={pending}
+            loading={uninstall.isPending}
+          >
+            {t("uninstall")}
+          </Button>
         </Group>
       </Stack>
 
       {/* 关闭时卸载: 表单状态与初值随列表数据一并重建, 再次打开看到的是保存后的配置. */}
       {settingsOpen ? (
-        <PluginSettingsDialog
+        <PluginDetailsDialog
           plugin={plugin}
           schema={schema}
           opened={settingsOpen}
+          initialTab="settings"
           onClose={() => setSettingsOpen(false)}
           onSave={(nextConfig) => update(nextConfig, { onSuccess: () => setSettingsOpen(false) })}
           saving={pending}

@@ -168,8 +168,14 @@ class PluginManager:
             raise KeyError(plugin_id)
         return plugin.configuration_model().model_validate(config.config)
 
-    def augment_config_schema(self, schema: dict[str, object]) -> dict[str, object]:
-        """Add discovered source IDs to the static HotSettings schema."""
+    def augment_config_schema(
+        self, schema: dict[str, object], *, disabled_plugins: frozenset[str] = frozenset()
+    ) -> dict[str, object]:
+        """Add discovered source IDs to the static HotSettings schema.
+
+        Disabled plugins stay installed but are hidden from the settings source pickers; their saved
+        route entries are preserved and reappear when the plugin is re-enabled.
+        """
         out = copy.deepcopy(schema)
         defs = out.get("$defs")
         if not isinstance(defs, dict):
@@ -182,7 +188,9 @@ class PluginManager:
             return out
 
         source_ids = [
-            descriptor.id for descriptor in self.descriptors() if descriptor.supports(SourceCapability.FILM_METADATA)
+            descriptor.id
+            for descriptor in self.descriptors()
+            if descriptor.supports(SourceCapability.FILM_METADATA) and descriptor.id not in disabled_plugins
         ]
         for field_name in ("content_routes", "field_priority", "field_blacklist"):
             field = properties.get(field_name)

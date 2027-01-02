@@ -21,6 +21,35 @@
   "playbackOrder": "播放源顺序",
   "routeHint": "刮削插件安装后需在类型路由中添加才会参与刮削",
   "routeLink": "打开影片刮削设置",
+  "overview": "概览",
+  "settingsTab": "设置",
+  "noConfig": "此插件没有可配置项",
+  "noMatches": "当前筛选条件下没有插件",
+  "id": "插件 ID",
+  "applicableTypes": "适用影片类型",
+  "capabilitiesLabel": "能力",
+  "urlsLabel": "访问站点",
+  "enabledState": "已启用",
+  "disabledState": "已禁用",
+  "scope": {
+    "film": "影片刮削",
+    "playback": "播放源"
+  },
+  "filters": {
+    "all": "全部",
+    "enabled": "已启用",
+    "disabled": "已禁用"
+  },
+  "contentTypes": {
+    "censored": "有码",
+    "uncensored": "无码",
+    "western": "欧美",
+    "amateur": "素人",
+    "fc2": "FC2",
+    "hentai": "动漫",
+    "chinese": "国产",
+    "all": "全部"
+  },
   "capabilities": {
     "film_metadata": "影片元数据",
     "playback": "播放",
